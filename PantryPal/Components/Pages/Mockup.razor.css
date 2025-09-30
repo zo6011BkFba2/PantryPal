@@ -3,7 +3,7 @@
     .desktop-sidebar {
         position: fixed;
         top: 0;
-        left: 250px; /* same width as NavMenu */
+        left: 0px; /* same width as NavMenu */
         width: 250px;
         height: 100vh;
     }

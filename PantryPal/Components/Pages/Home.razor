@@ -1,4 +1,12 @@
 ﻿@page "/"
+@inject NavigationManager Nav
+
+@code {
+    protected override void OnInitialized()
+    {
+        Nav.NavigateTo("/mockup", true);
+    }
+}
 
 <h1>Hello, world!</h1>
 
