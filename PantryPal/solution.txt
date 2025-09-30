@@ -1,0 +1,1300 @@
+﻿
+C:\Users\chris\source\repos\PantryPal\PantryPal\App.xaml
+<?xml version="1.0" encoding="UTF-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:PantryPal"
+             x:Class="PantryPal.App">
+    <Application.Resources>
+        <ResourceDictionary>
+
+        <!--
+            For information about styling .NET MAUI pages
+            please refer to the documentation:
+            https://go.microsoft.com/fwlink/?linkid=2282329
+        -->
+
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\App.xaml.cs
+namespace PantryPal
+{
+    public partial class App : Application
+    {
+        public App()
+        {
+            InitializeComponent();
+        }
+
+        protected override Window CreateWindow(IActivationState? activationState)
+        {
+            return new Window(new MainPage()) { Title = "PantryPal" };
+        }
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\MainPage.xaml
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:PantryPal"
+             xmlns:components="clr-namespace:PantryPal.Components"
+             x:Class="PantryPal.MainPage">
+
+    <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
+        <BlazorWebView.RootComponents>
+            <RootComponent Selector="#app" ComponentType="{x:Type components:Routes}" />
+        </BlazorWebView.RootComponents>
+    </BlazorWebView>
+
+</ContentPage>
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\MainPage.xaml.cs
+namespace PantryPal
+{
+    public partial class MainPage : ContentPage
+    {
+        public MainPage()
+        {
+            InitializeComponent();
+        }
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\MauiProgram.cs
+using Microsoft.Extensions.Logging;
+
+namespace PantryPal
+{
+    public static class MauiProgram
+    {
+        public static MauiApp CreateMauiApp()
+        {
+            var builder = MauiApp.CreateBuilder();
+            builder
+                .UseMauiApp<App>()
+                .ConfigureFonts(fonts =>
+                {
+                    fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
+                });
+
+            builder.Services.AddMauiBlazorWebView();
+
+#if DEBUG
+    		builder.Services.AddBlazorWebViewDeveloperTools();
+    		builder.Logging.AddDebug();
+#endif
+
+            return builder.Build();
+        }
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\PantryPal.csproj
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+    <PropertyGroup>
+        <TargetFrameworks>net9.0-android;net9.0-ios;net9.0-maccatalyst</TargetFrameworks>
+        <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net9.0-windows10.0.19041.0</TargetFrameworks>
+        <!-- Uncomment to also build the tizen app. You will need to install tizen by following this: https://github.com/Samsung/Tizen.NET -->
+        <!-- <TargetFrameworks>$(TargetFrameworks);net9.0-tizen</TargetFrameworks> -->
+
+        <!-- Note for MacCatalyst:
+            The default runtime is maccatalyst-x64, except in Release config, in which case the default is maccatalyst-x64;maccatalyst-arm64.
+            When specifying both architectures, use the plural <RuntimeIdentifiers> instead of the singular <RuntimeIdentifier>.
+            The Mac App Store will NOT accept apps with ONLY maccatalyst-arm64 indicated;
+            either BOTH runtimes must be indicated or ONLY macatalyst-x64. -->
+        <!-- For example: <RuntimeIdentifiers>maccatalyst-x64;maccatalyst-arm64</RuntimeIdentifiers> -->
+
+        <OutputType>Exe</OutputType>
+        <RootNamespace>PantryPal</RootNamespace>
+        <UseMaui>true</UseMaui>
+        <SingleProject>true</SingleProject>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <EnableDefaultCssItems>false</EnableDefaultCssItems>
+        <Nullable>enable</Nullable>
+
+        <!-- Display name -->
+        <ApplicationTitle>PantryPal</ApplicationTitle>
+
+        <!-- App Identifier -->
+        <ApplicationId>com.companyname.pantrypal</ApplicationId>
+
+        <!-- Versions -->
+        <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+        <ApplicationVersion>1</ApplicationVersion>
+
+        <!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
+        <WindowsPackageType>None</WindowsPackageType>
+
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+        <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'tizen'">6.5</SupportedOSPlatformVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- App Icon -->
+        <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
+
+        <!-- Splash Screen -->
+        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+
+        <!-- Images -->
+        <MauiImage Include="Resources\Images\*" />
+        <MauiImage Update="Resources\Images\dotnet_bot.svg" BaseSize="168,208" />
+
+        <!-- Custom Fonts -->
+        <MauiFont Include="Resources\Fonts\*" />
+
+        <!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
+        <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.5" />
+    </ItemGroup>
+
+</Project>
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Routes.razor
+<Router AppAssembly="@typeof(MauiProgram).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(Layout.MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+</Router>
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Components\_Imports.razor
+@using System.Net.Http
+@using System.Net.Http.Json
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@using Microsoft.JSInterop
+@using PantryPal
+@using PantryPal.Components
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Layout\MainLayout.razor
+@inherits LayoutComponentBase
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Layout\MainLayout.razor.css
+.page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
+}
+
+.sidebar {
+    background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);
+}
+
+.top-row {
+    background-color: #f7f7f7;
+    border-bottom: 1px solid #d6d5d5;
+    justify-content: flex-end;
+    height: 3.5rem;
+    display: flex;
+    align-items: center;
+}
+
+    .top-row ::deep a, .top-row ::deep .btn-link {
+        white-space: nowrap;
+        margin-left: 1.5rem;
+        text-decoration: none;
+    }
+
+        .top-row ::deep a:hover, .top-row ::deep .btn-link:hover {
+            text-decoration: underline;
+        }
+
+        .top-row ::deep a:first-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+@media (max-width: 640.98px) {
+    .top-row {
+        justify-content: space-between;
+    }
+
+        .top-row ::deep a, .top-row ::deep .btn-link {
+            margin-left: 0;
+        }
+}
+
+@media (min-width: 641px) {
+    .page {
+        flex-direction: row;
+    }
+
+    .sidebar {
+        width: 250px;
+        height: 100vh;
+        position: sticky;
+        top: 0;
+    }
+
+    .top-row {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+
+        .top-row.auth ::deep a:first-child {
+            flex: 1;
+            text-align: right;
+            width: 0;
+        }
+
+    .top-row, article {
+        padding-left: 2rem !important;
+        padding-right: 1.5rem !important;
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Layout\NavMenu.razor
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">PantryPal</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="counter">
+                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Counter
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="weather">
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="mockup">
+                <span class="bi bi-grid-fill-nav-menu" aria-hidden="true"></span> Mockup
+            </NavLink>
+        </div>
+    </nav>
+</div>
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Layout\NavMenu.razor.css
+.navbar-toggler {
+    appearance: none;
+    cursor: pointer;
+    width: 3.5rem;
+    height: 2.5rem;
+    color: white;
+    position: absolute;
+    top: 0.5rem;
+    right: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.55%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") no-repeat center/1.75rem rgba(255, 255, 255, 0.1);
+}
+
+    .navbar-toggler:checked {
+        background-color: rgba(255, 255, 255, 0.5);
+    }
+
+.top-row {
+    height: 3.5rem;
+    background-color: rgba(0,0,0,0.4);
+}
+
+.navbar-brand {
+    font-size: 1.1rem;
+}
+
+.bi {
+    display: inline-block;
+    position: relative;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-right: 0.75rem;
+    top: -1px;
+    background-size: cover;
+}
+
+.bi-house-door-fill-nav-menu {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='white' class='bi bi-house-door-fill' viewBox='0 0 16 16'%3E%3Cpath d='M6.5 14.5v-3.505c0-.245.25-.495.5-.495h2c.25 0 .5.25.5.5v3.5a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5Z'/%3E%3C/svg%3E");
+}
+
+.bi-plus-square-fill-nav-menu {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='white' class='bi bi-plus-square-fill' viewBox='0 0 16 16'%3E%3Cpath d='M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2zm6.5 4.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3a.5.5 0 0 1 1 0z'/%3E%3C/svg%3E");
+}
+
+.bi-list-nested-nav-menu {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='white' class='bi bi-list-nested' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M4.5 11.5A.5.5 0 0 1 5 11h10a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5zm-2-4A.5.5 0 0 1 3 7h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm-2-4A.5.5 0 0 1 1 3h10a.5.5 0 0 1 0 1H1a.5.5 0 0 1-.5-.5z'/%3E%3C/svg%3E");
+}
+
+.nav-item {
+    font-size: 0.9rem;
+    padding-bottom: 0.5rem;
+}
+
+    .nav-item:first-of-type {
+        padding-top: 1rem;
+    }
+
+    .nav-item:last-of-type {
+        padding-bottom: 1rem;
+    }
+
+    .nav-item ::deep a {
+        color: #d7d7d7;
+        border-radius: 4px;
+        height: 3rem;
+        display: flex;
+        align-items: center;
+        line-height: 3rem;
+    }
+
+        .nav-item ::deep a.active {
+            background-color: rgba(255,255,255,0.37);
+            color: white;
+        }
+
+        .nav-item ::deep a:hover {
+            background-color: rgba(255,255,255,0.1);
+            color: white;
+        }
+
+.nav-scrollable {
+    display: none;
+}
+
+.navbar-toggler:checked ~ .nav-scrollable {
+    display: block;
+}
+
+@media (min-width: 641px) {
+    .navbar-toggler {
+        display: none;
+    }
+
+    .nav-scrollable {
+        /* Never collapse the sidebar for wide screens */
+        display: block;
+        /* Allow sidebar to scroll for tall menus */
+        height: calc(100vh - 3.5rem);
+        overflow-y: auto;
+    }
+}
+
+.bi-grid-fill-nav-menu {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='white' viewBox='0 0 16 16'%3E%3Cpath d='M1 2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2zm0 7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V9zm7-7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V2zm0 7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V9z'/%3E%3C/svg%3E");
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Counter.razor
+@page "/counter"
+
+<h1>Counter</h1>
+
+<p role="status">Current count: @currentCount</p>
+
+<button class="btn btn-primary" @onclick="IncrementCount">Click me</button>
+
+@code {
+    private int currentCount = 0;
+
+    private void IncrementCount()
+    {
+        currentCount++;
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
+@page "/"
+
+<h1>Hello, world!</h1>
+
+Welcome to your new app.
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Mockup.razor
+@page "/mockup"
+
+<!-- Mobile Navigation -->
+<nav class="lg:hidden fixed bottom-0 w-full bg-white shadow-lg rounded-t-2xl z-50 thumb-zone">
+    <div class="flex justify-around py-3">
+        <a href="#pantry" class="flex flex-col items-center text-indigo-600">
+            <i class="bi bi-house-door-fill text-xl"></i>
+            <span class="text-xs mt-1">Pantry</span>
+        </a>
+        <a href="#shopping" class="flex flex-col items-center text-gray-500">
+            <i class="bi bi-cart-fill text-xl"></i>
+            <span class="text-xs mt-1">Shop</span>
+        </a>
+        <a href="#add" class="flex flex-col items-center text-gray-500">
+            <div class="bg-indigo-600 p-3 rounded-full -mt-6 shadow-lg">
+                <i class="bi bi-plus-lg text-white text-xl"></i>
+            </div>
+            <span class="text-xs mt-3">Add</span>
+        </a>
+        <a href="#recipes" class="flex flex-col items-center text-gray-500">
+            <i class="bi bi-book-fill text-xl"></i>
+            <span class="text-xs mt-1">Recipes</span>
+        </a>
+        <a href="#settings" class="flex flex-col items-center text-gray-500">
+            <i class="bi bi-gear-fill text-xl"></i>
+            <span class="text-xs mt-1">Settings</span>
+        </a>
+    </div>
+</nav>
+
+<!-- Desktop Sidebar -->
+<aside class="desktop-sidebar hidden lg:block fixed h-full bg-white shadow-sm z-40">
+    <div class="p-6">
+        <div class="flex items-center space-x-3 mb-8">
+            <div class="bg-indigo-100 p-2 rounded-lg">
+                <i class="bi bi-box-seam text-indigo-600 text-xl"></i>
+            </div>
+            <h1 class="text-xl font-bold">PantryPal</h1>
+        </div>
+
+        <nav class="space-y-2">
+            <a href="#pantry" class="flex items-center space-x-3 p-3 rounded-lg bg-indigo-50 text-indigo-700">
+                <i class="bi bi-house-door-fill"></i>
+                <span>Pantry</span>
+            </a>
+            <a href="#shopping" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100">
+                <i class="bi bi-cart-fill"></i>
+                <span>Shopping List</span>
+            </a>
+            <a href="#recipes" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100">
+                <i class="bi bi-book-fill"></i>
+                <span>Recipes</span>
+            </a>
+            <a href="#expiring" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100">
+                <i class="bi bi-alarm"></i>
+                <span>Expiring Soon</span>
+            </a>
+            <a href="#settings" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100">
+                <i class="bi bi-gear-fill"></i>
+                <span>Settings</span>
+            </a>
+        </nav>
+
+        <div class="absolute bottom-0 left-0 right-0 p-6 border-t">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                    <i class="bi bi-person text-indigo-600"></i>
+                </div>
+                <div>
+                    <p class="font-medium">John Doe</p>
+                    <p class="text-sm text-gray-500">Family Plan</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</aside>
+<!-- Main Content -->
+<main class="desktop-content pb-20 lg:pb-0">
+
+    <!-- Pantry Dashboard -->
+    <section id="pantry" class="p-5 lg:p-8">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">My Pantry</h2>
+            <div class="flex space-x-2">
+                <button class="p-2 rounded-full bg-gray-100">
+                    <i class="bi bi-funnel"></i>
+                </button>
+                <button class="p-2 rounded-full bg-gray-100">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Category Filters -->
+        <div class="flex space-x-2 mb-6 overflow-x-auto pb-2">
+            <button class="px-4 py-2 rounded-full bg-indigo-600 text-white text-sm font-medium">All</button>
+            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Produce</button>
+            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Dairy</button>
+            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Meat</button>
+            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Pantry</button>
+            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Frozen</button>
+        </div>
+
+        <!-- Status Indicator -->
+        <div class="bg-white p-4 rounded-xl shadow-sm mb-6">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                    <i class="bi bi-arrow-repeat text-indigo-600 animate-spin"></i>
+                </div>
+                <div>
+                    <p class="font-medium">Syncing with family...</p>
+                    <p class="text-sm text-gray-500">Sarah is adding milk</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pantry Items -->
+        <div class="space-y-3">
+            <!-- Item 1: Apples -->
+            <div class="bg-white p-4 rounded-xl shadow-sm expiry-fresh">
+                <div class="flex justify-between items-start">
+                    <div class="flex items-center space-x-3">
+                        <div class="category-produce w-12 h-12 rounded-lg flex items-center justify-center bg-green-500">
+                            <i class="bi bi-apple text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-medium">Apples</h3>
+                            <p class="text-sm text-gray-500">5 left • Expires in 7 days</p>
+                        </div>
+                    </div>
+                    <button class="p-2 rounded-full hover:bg-gray-100">
+                        <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Item 2: Milk -->
+            <div class="bg-white p-4 rounded-xl shadow-sm expiry-soon">
+                <div class="flex justify-between items-start">
+                    <div class="flex items-center space-x-3">
+                        <div class="category-dairy w-12 h-12 rounded-lg flex items-center justify-center bg-blue-500">
+                            <i class="bi bi-droplet text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-medium">Milk</h3>
+                            <p class="text-sm text-gray-500">1L • Expires tomorrow</p>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium">
+                            Use in recipe
+                        </button>
+                        <button class="p-2 rounded-full hover:bg-gray-100">
+                            <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Item 3: Chicken Breast -->
+            <div class="bg-white p-4 rounded-xl shadow-sm expiry-expired">
+                <div class="flex justify-between items-start">
+                    <div class="flex items-center space-x-3">
+                        <div class="category-meat w-12 h-12 rounded-lg flex items-center justify-center bg-red-500">
+                            <i class="bi bi-egg-fried text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-medium">Chicken Breast</h3>
+                            <p class="text-sm text-gray-500">500g • Expired 2 days ago</p>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium">
+                            Discard
+                        </button>
+                        <button class="p-2 rounded-full hover:bg-gray-100">
+                            <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- Add Item Modal -->
+    <div id="add-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div class="p-5 sticky top-0 bg-white border-b flex justify-between items-center">
+                <h3 class="text-lg font-bold">Add New Item</h3>
+                <button onclick="document.getElementById('add-modal').classList.add('hidden')" class="p-1 rounded-full hover:bg-gray-100">
+                    <i class="bi bi-x-lg text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div class="flex justify-center">
+                    <button class="w-24 h-24 rounded-xl bg-gray-100 flex flex-col items-center justify-center">
+                        <i class="bi bi-camera text-gray-400 text-2xl"></i>
+                        <span class="text-xs mt-2 text-gray-500">Add Photo</span>
+                    </button>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Item Name</label>
+                    <input type="text" class="w-full p-3 border rounded-lg" placeholder="e.g. Milk, Apples">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                    <select class="w-full p-3 border rounded-lg">
+                        <option>Select category</option>
+                        <option>Produce</option>
+                        <option>Dairy</option>
+                        <option>Meat</option>
+                        <option>Pantry</option>
+                        <option>Frozen</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
+                        <input type="number" class="w-full p-3 border rounded-lg" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Unit</label>
+                        <select class="w-full p-3 border rounded-lg">
+                            <option>pcs</option>
+                            <option>g</option>
+                            <option>kg</option>
+                            <option>ml</option>
+                            <option>L</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Expiration Date</label>
+                    <input type="date" class="w-full p-3 border rounded-lg">
+                </div>
+
+                <div class="pt-4">
+                    <button class="w-full py-3 bg-indigo-600 text-white rounded-lg font-medium flex items-center justify-center space-x-2">
+                        <i class="bi bi-save text-xl"></i>
+                        <span>Save Item</span>
+                    </button>
+                </div>
+
+                <div class="text-center">
+                    <button class="text-indigo-600 font-medium flex items-center justify-center space-x-2 mx-auto">
+                        <i class="bi bi-upc-scan text-xl"></i>
+                        <span>Scan Barcode</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shopping List -->
+    <section id="shopping" class="p-5 lg:p-8 hidden">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Shopping List</h2>
+            <button class="p-2 rounded-full bg-gray-100">
+                <i class="bi bi-plus-lg text-xl"></i>
+            </button>
+        </div>
+
+        <div class="space-y-3">
+            <!-- Auto-generated item -->
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="flex items-center space-x-3">
+                    <button class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center">
+                        <i class="bi bi-check-lg text-white hidden"></i>
+                    </button>
+                    <div>
+                        <h3 class="font-medium">Milk</h3>
+                        <p class="text-sm text-gray-500">Low stock • 1L remaining</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Manual item -->
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="flex items-center space-x-3">
+                    <button class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center">
+                        <i class="bi bi-check-lg text-white hidden"></i>
+                    </button>
+                    <div class="flex-1">
+                        <h3 class="font-medium">Whole wheat bread</h3>
+                        <p class="text-sm text-gray-500">Added manually</p>
+                    </div>
+                    <button class="p-2 rounded-full hover:bg-gray-100">
+                        <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+        <!-- Recipe Suggestions -->
+    <section id="recipes" class="p-5 lg:p-8 hidden">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Recipe Ideas</h2>
+            <div class="text-sm text-gray-500">Using expiring items</div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4">
+            <!-- Recipe 1 -->
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="h-40 bg-gray-200 relative">
+                    <div class="absolute top-3 left-3 px-2 py-1 rounded-full bg-white text-xs font-medium flex items-center">
+                        <i class="bi bi-clock text-amber-500 mr-1"></i>
+                        <span>25 mins</span>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <h3 class="font-bold text-lg mb-2">Apple Cinnamon Oatmeal</h3>
+                    <p class="text-gray-600 text-sm mb-3">Uses your expiring apples and milk</p>
+                    <div class="flex justify-between items-center">
+                        <div class="flex -space-x-2">
+                            <div class="w-6 h-6 rounded-full bg-indigo-100 border-2 border-white"></div>
+                            <div class="w-6 h-6 rounded-full bg-amber-100 border-2 border-white"></div>
+                            <div class="w-6 h-6 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center text-xs">+2</div>
+                        </div>
+                        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium">
+                            Cook Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recipe 2 -->
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="h-40 bg-gray-300 relative">
+                    <div class="absolute top-3 left-3 px-2 py-1 rounded-full bg-white text-xs font-medium flex items-center">
+                        <i class="bi bi-clock text-amber-500 mr-1"></i>
+                        <span>40 mins</span>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <h3 class="font-bold text-lg mb-2">Chicken Stir Fry</h3>
+                    <p class="text-gray-600 text-sm mb-3">Uses your expiring chicken and veggies</p>
+                    <div class="flex justify-between items-center">
+                        <div class="flex -space-x-2">
+                            <div class="w-6 h-6 rounded-full bg-red-100 border-2 border-white"></div>
+                            <div class="w-6 h-6 rounded-full bg-green-100 border-2 border-white"></div>
+                            <div class="w-6 h-6 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center text-xs">+3</div>
+                        </div>
+                        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium">
+                            Cook Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- Floating Action Button (Mobile) -->
+<button onclick="document.getElementById('add-modal').classList.remove('hidden')"
+        class="lg:hidden fixed right-6 bottom-24 w-14 h-14 rounded-full bg-indigo-600 shadow-lg flex items-center justify-center text-white z-40">
+    <i class="bi bi-plus-lg text-xl"></i>
+</button>
+
+<!-- Scripts -->
+<script>
+    // Simple tab switching for demo
+    document.querySelectorAll('nav a').forEach(link => {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            const target = this.getAttribute('href');
+
+            // Hide all sections
+            document.querySelectorAll('main > section').forEach(section => {
+                section.classList.add('hidden');
+            });
+
+            // Show target section
+            const targetEl = document.querySelector(target);
+            if (targetEl) {
+                targetEl.classList.remove('hidden');
+            }
+
+            // Update active nav item
+            document.querySelectorAll('nav a').forEach(navLink => {
+                if (navLink === this) {
+                    navLink.classList.remove('text-gray-500');
+                    navLink.classList.add('text-indigo-600');
+                } else {
+                    navLink.classList.remove('text-indigo-600');
+                    navLink.classList.add('text-gray-500');
+                }
+            });
+        });
+    });
+
+    // Toggle checkboxes in shopping list
+    document.querySelectorAll('#shopping button').forEach(button => {
+        if (button.querySelector('i')) {
+            button.addEventListener('click', function () {
+                const icon = this.querySelector('i');
+                if (icon.classList.contains('hidden')) {
+                    this.classList.add('bg-indigo-600', 'border-indigo-600');
+                    icon.classList.remove('hidden');
+                } else {
+                    this.classList.remove('bg-indigo-600', 'border-indigo-600');
+                    icon.classList.add('hidden');
+                }
+            });
+        }
+    });
+</script>
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Mockup.razor.css
+/* When using Blazor sidebar (250px wide), shift the mockup content */
+@media (min-width: 641px) {
+    .desktop-sidebar {
+        position: fixed;
+        top: 0;
+        left: 250px; /* same width as NavMenu */
+        width: 250px;
+        height: 100vh;
+    }
+
+    .desktop-content {
+        margin-left: 250px; /* pushes main content beside sidebar */
+    }
+}
+
+/* ========================= */
+/* Bootstrap Icon Sizing */
+/* ========================= */
+
+/* Default icon size = Tailwind text-xl (~20px) */
+.bi {
+    font-size: 1.25rem;
+    line-height: 1;
+    display: inline-block;
+}
+
+/* Bigger icons inside buttons (e.g. FAB, modal close) */
+button .bi {
+    font-size: 1.5rem;
+}
+
+/* Sidebar icons */
+.desktop-sidebar .bi {
+    font-size: 1.25rem;
+    margin-right: 0.25rem;
+}
+
+/* Muted/gray icons */
+.text-gray-400 .bi {
+    color: #9ca3af; /* Tailwind gray-400 */
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Weather.razor
+@page "/weather"
+
+<h1>Weather</h1>
+
+<p>This component demonstrates showing data.</p>
+
+@if (forecasts == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Temp. (C)</th>
+                <th>Temp. (F)</th>
+                <th>Summary</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var forecast in forecasts)
+            {
+                <tr>
+                    <td>@forecast.Date.ToShortDateString()</td>
+                    <td>@forecast.TemperatureC</td>
+                    <td>@forecast.TemperatureF</td>
+                    <td>@forecast.Summary</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private WeatherForecast[]? forecasts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Simulate asynchronous loading to demonstrate a loading indicator
+        await Task.Delay(500);
+
+        var startDate = DateOnly.FromDateTime(DateTime.Now);
+        var summaries = new[] { "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching" };
+        forecasts = Enumerable.Range(1, 5).Select(index => new WeatherForecast
+        {
+            Date = startDate.AddDays(index),
+            TemperatureC = Random.Shared.Next(-20, 55),
+            Summary = summaries[Random.Shared.Next(summaries.Length)]
+        }).ToArray();
+    }
+
+    private class WeatherForecast
+    {
+        public DateOnly Date { get; set; }
+        public int TemperatureC { get; set; }
+        public string? Summary { get; set; }
+        public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Platforms\Android\AndroidManifest.xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true"></application>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Platforms\Android\MainActivity.cs
+using Android.App;
+using Android.Content.PM;
+using Android.OS;
+
+namespace PantryPal
+{
+    [Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
+    public class MainActivity : MauiAppCompatActivity
+    {
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Platforms\Android\MainApplication.cs
+using Android.App;
+using Android.Runtime;
+
+namespace PantryPal
+{
+    [Application]
+    public class MainApplication : MauiApplication
+    {
+        public MainApplication(IntPtr handle, JniHandleOwnership ownership)
+            : base(handle, ownership)
+        {
+        }
+
+        protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Platforms\Android\Resources\values\colors.xml
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#512BD4</color>
+    <color name="colorPrimaryDark">#2B0B98</color>
+    <color name="colorAccent">#2B0B98</color>
+</resources>
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Platforms\iOS\AppDelegate.cs
+using Foundation;
+
+namespace PantryPal
+{
+    [Register("AppDelegate")]
+    public class AppDelegate : MauiUIApplicationDelegate
+    {
+        protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Platforms\iOS\Program.cs
+using ObjCRuntime;
+using UIKit;
+
+namespace PantryPal
+{
+    public class Program
+    {
+        // This is the main entry point of the application.
+        static void Main(string[] args)
+        {
+            // if you want to use a different Application Delegate class from "AppDelegate"
+            // you can specify it here.
+            UIApplication.Main(args, null, typeof(AppDelegate));
+        }
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Platforms\MacCatalyst\AppDelegate.cs
+using Foundation;
+
+namespace PantryPal
+{
+    [Register("AppDelegate")]
+    public class AppDelegate : MauiUIApplicationDelegate
+    {
+        protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Platforms\MacCatalyst\Program.cs
+using ObjCRuntime;
+using UIKit;
+
+namespace PantryPal
+{
+    public class Program
+    {
+        // This is the main entry point of the application.
+        static void Main(string[] args)
+        {
+            // if you want to use a different Application Delegate class from "AppDelegate"
+            // you can specify it here.
+            UIApplication.Main(args, null, typeof(AppDelegate));
+        }
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Platforms\Tizen\Main.cs
+using System;
+using Microsoft.Maui;
+using Microsoft.Maui.Hosting;
+
+namespace PantryPal
+{
+    internal class Program : MauiApplication
+    {
+        protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+
+        static void Main(string[] args)
+        {
+            var app = new Program();
+            app.Run(args);
+        }
+    }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Platforms\Tizen\tizen-manifest.xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest package="maui-application-id-placeholder" version="0.0.0" api-version="9" xmlns="http://tizen.org/ns/packages">
+  <profile name="common" />
+  <ui-application appid="maui-application-id-placeholder" exec="PantryPal.dll" multiple="false" nodisplay="false" taskmanage="true" type="dotnet" launch_mode="single">
+    <label>maui-application-title-placeholder</label>
+    <icon>maui-appicon-placeholder</icon>
+    <metadata key="http://tizen.org/metadata/prefer_dotnet_aot" value="true" />
+  </ui-application>
+  <shortcut-list />
+  <privileges>
+    <privilege>http://tizen.org/privilege/internet</privilege>
+  </privileges> 
+  <dependencies />
+  <provides-appdefined-privileges />
+</manifest>
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Platforms\Windows\App.xaml
+<maui:MauiWinUIApplication
+    x:Class="PantryPal.WinUI.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:maui="using:Microsoft.Maui"
+    xmlns:local="using:PantryPal.WinUI">
+
+</maui:MauiWinUIApplication>
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Platforms\Windows\App.xaml.cs
+using Microsoft.UI.Xaml;
+
+// To learn more about WinUI, the WinUI project structure,
+// and more about our project templates, see: http://aka.ms/winui-project-info.
+
+namespace PantryPal.WinUI
+{
+    /// <summary>
+    /// Provides application-specific behavior to supplement the default Application class.
+    /// </summary>
+    public partial class App : MauiWinUIApplication
+    {
+        /// <summary>
+        /// Initializes the singleton application object.  This is the first line of authored code
+        /// executed, and as such is the logical equivalent of main() or WinMain().
+        /// </summary>
+        public App()
+        {
+            this.InitializeComponent();
+        }
+
+        protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+    }
+
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Properties\launchSettings.json
+{
+  "profiles": {
+    "Windows Machine": {
+      "commandName": "Project",
+      "nativeDebugging": false
+    }
+  }
+}
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\Resources\Raw\AboutAssets.txt
+Any raw assets you want to be deployed with your application can be placed in
+this directory (and child directories). Deployment of the asset to your application
+is automatically handled by the following `MauiAsset` Build Action within your `.csproj`.
+
+    <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+
+These files will be deployed with your package and will be accessible using Essentials:
+
+    async Task LoadMauiAsset()
+    {
+        using var stream = await FileSystem.OpenAppPackageFileAsync("AboutAssets.txt");
+        using var reader = new StreamReader(stream);
+
+        var contents = reader.ReadToEnd();
+    }
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\wwwroot\index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>PantryPal</title>
+    <base href="/" />
+
+    <!-- Tailwind (loaded first so custom CSS can override) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Bootstrap + App CSS -->
+    <link rel="stylesheet" href="css/bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="PantryPal.styles.css" />
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+    <link rel="icon" href="data:,">
+</head>
+
+<body>
+    <div class="status-bar-safe-area"></div>
+
+    <div id="app">Loading...</div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+
+    <script src="_framework/blazor.webview.js" autostart="false"></script>
+</body>
+</html>
+
+C:\Users\chris\source\repos\PantryPal\PantryPal\wwwroot\css\app.css
+/*#if (SampleContent)*/
+html, body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+a, .btn-link {
+    color: #006bb7;
+}
+
+.btn-primary {
+    color: #fff;
+    background-color: #1b6ec2;
+    border-color: #1861ac;
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+.content {
+    padding-top: 1.1rem;
+}
+
+/*#endif*/
+h1:focus {
+    outline: none;
+}
+
+.valid.modified:not([type=checkbox]) {
+    outline: 1px solid #26b050;
+}
+
+.invalid {
+    outline: 1px solid #e50000;
+}
+
+.validation-message {
+    color: #e50000;
+}
+
+#blazor-error-ui {
+    background: lightyellow;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+    #blazor-error-ui .dismiss {
+        cursor: pointer;
+        position: absolute;
+        right: 0.75rem;
+        top: 0.5rem;
+    }
+
+.blazor-error-boundary {
+    background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIG92ZXJmbG93PSJoaWRkZW4iPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDAiPjxyZWN0IHg9IjIzNSIgeT0iNTEiIHdpZHRoPSI1NiIgaGVpZ2h0PSI0OSIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMCkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yMzUgLTUxKSI+PHBhdGggZD0iTTI2My41MDYgNTFDMjY0LjcxNyA1MSAyNjUuODEzIDUxLjQ4MzcgMjY2LjYwNiA1Mi4yNjU4TDI2Ny4wNTIgNTIuNzk4NyAyNjcuNTM5IDUzLjYyODMgMjkwLjE4NSA5Mi4xODMxIDI5MC41NDUgOTIuNzk1IDI5MC42NTYgOTIuOTk2QzI5MC44NzcgOTMuNTEzIDI5MSA5NC4wODE1IDI5MSA5NC42NzgyIDI5MSA5Ny4wNjUxIDI4OS4wMzggOTkgMjg2LjYxNyA5OUwyNDAuMzgzIDk5QzIzNy45NjMgOTkgMjM2IDk3LjA2NTEgMjM2IDk0LjY3ODIgMjM2IDk0LjM3OTkgMjM2LjAzMSA5NC4wODg2IDIzNi4wODkgOTMuODA3MkwyMzYuMzM4IDkzLjAxNjIgMjM2Ljg1OCA5Mi4xMzE0IDI1OS40NzMgNTMuNjI5NCAyNTkuOTYxIDUyLjc5ODUgMjYwLjQwNyA1Mi4yNjU4QzI2MS4yIDUxLjQ4MzcgMjYyLjI5NiA1MSAyNjMuNTA2IDUxWk0yNjMuNTg2IDY2LjAxODNDMjYwLjczNyA2Ni4wMTgzIDI1OS4zMTMgNjcuMTI0NSAyNTkuMzEzIDY5LjMzNyAyNTkuMzEzIDY5LjYxMDIgMjU5LjMzMiA2OS44NjA4IDI1OS4zNzEgNzAuMDg4N0wyNjEuNzk1IDg0LjAxNjEgMjY1LjM4IDg0LjAxNjEgMjY3LjgyMSA2OS43NDc1QzI2Ny44NiA2OS43MzA5IDI2Ny44NzkgNjkuNTg3NyAyNjcuODc5IDY5LjMxNzkgMjY3Ljg3OSA2Ny4xMTgyIDI2Ni40NDggNjYuMDE4MyAyNjMuNTg2IDY2LjAxODNaTTI2My41NzYgODYuMDU0N0MyNjEuMDQ5IDg2LjA1NDcgMjU5Ljc4NiA4Ny4zMDA1IDI1OS43ODYgODkuNzkyMSAyNTkuNzg2IDkyLjI4MzcgMjYxLjA0OSA5My41Mjk1IDI2My41NzYgOTMuNTI5NSAyNjYuMTE2IDkzLjUyOTUgMjY3LjM4NyA5Mi4yODM3IDI2Ny4zODcgODkuNzkyMSAyNjcuMzg3IDg3LjMwMDUgMjY2LjExNiA4Ni4wNTQ3IDI2My41NzYgODYuMDU0N1oiIGZpbGw9IiNGRkU1MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPjwvZz48L3N2Zz4=) no-repeat 1rem/1.8rem, #b32121;
+    padding: 1rem 1rem 1rem 3.7rem;
+    color: white;
+}
+
+    .blazor-error-boundary::after {
+        content: "An error has occurred."
+    }
+
+.status-bar-safe-area {
+    display: none;
+}
+
+@supports (-webkit-touch-callout: none) {
+    .status-bar-safe-area {
+        display: flex;
+        position: sticky;
+        top: 0;
+        height: env(safe-area-inset-top);
+        background-color: #f7f7f7;
+        width: 100%;
+        z-index: 1;
+    }
+
+    .flex-column, .navbar-brand {
+        padding-left: env(safe-area-inset-left);
+    }
+}

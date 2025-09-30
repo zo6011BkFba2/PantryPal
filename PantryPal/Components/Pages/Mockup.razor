@@ -1,0 +1,565 @@
+﻿@page "/mockup"
+
+<!-- Mobile Navigation -->
+<nav class="lg:hidden fixed bottom-0 left-0 right-0 w-full bg-white shadow-lg rounded-t-2xl z-50 thumb-zone">
+    <div class="flex justify-evenly py-3">
+        <a href="#pantry" class="flex flex-col items-center text-indigo-600">
+            <i class="bi bi-house-door-fill text-xl"></i>
+            <span class="text-xs mt-1">Pantry</span>
+        </a>
+        <a href="#shopping" class="flex flex-col items-center text-gray-500">
+            <i class="bi bi-cart-fill text-xl"></i>
+            <span class="text-xs mt-1">Shop</span>
+        </a>
+        <a href="#recipes" class="flex flex-col items-center text-gray-500">
+            <i class="bi bi-book-fill text-xl"></i>
+            <span class="text-xs mt-1">Recipes</span>
+        </a>
+        <a href="#settings" class="flex flex-col items-center text-gray-500">
+            <i class="bi bi-gear-fill text-xl"></i>
+            <span class="text-xs mt-1">Settings</span>
+        </a>
+    </div>
+</nav>
+
+<!-- Desktop Sidebar -->
+<aside class="desktop-sidebar hidden lg:block fixed h-full bg-white shadow-sm z-40">
+    <div class="p-6">
+        <div class="flex items-center space-x-3 mb-8">
+            <div class="bg-indigo-100 p-2 rounded-lg">
+                <i class="bi bi-box-seam text-indigo-600 text-xl"></i>
+            </div>
+            <h1 class="text-xl font-bold">PantryPal</h1>
+        </div>
+
+        <nav class="space-y-2">
+            <a href="#pantry" class="flex items-center space-x-3 p-3 rounded-lg bg-indigo-50 text-indigo-700">
+                <i class="bi bi-house-door-fill"></i>
+                <span>Pantry</span>
+            </a>
+            <a href="#shopping" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100">
+                <i class="bi bi-cart-fill"></i>
+                <span>Shopping List</span>
+            </a>
+            <a href="#recipes" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100">
+                <i class="bi bi-book-fill"></i>
+                <span>Recipes</span>
+            </a>
+            <a href="#expiring" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100">
+                <i class="bi bi-alarm"></i>
+                <span>Expiring Soon</span>
+            </a>
+            <a href="#settings" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100">
+                <i class="bi bi-gear-fill"></i>
+                <span>Settings</span>
+            </a>
+        </nav>
+
+        <div class="absolute bottom-0 left-0 right-0 p-6 border-t">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                    <i class="bi bi-person text-indigo-600"></i>
+                </div>
+                <div>
+                    <p class="font-medium">John Doe</p>
+                    <p class="text-sm text-gray-500">Family Plan</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<!-- Main Content -->
+<main class="desktop-content pb-20 lg:pb-0">
+
+    <!-- Pantry Dashboard -->
+    <section id="pantry" class="p-5 lg:p-8">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">My Pantry</h2>
+            <div class="flex space-x-2">
+                <button class="p-2 rounded-full bg-gray-100">
+                    <i class="bi bi-funnel"></i>
+                </button>
+                <button class="p-2 rounded-full bg-gray-100">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Category Filters -->
+        <div class="flex flex-wrap gap-2 mb-6">
+            <button class="px-4 py-2 rounded-full bg-indigo-600 text-white text-sm font-medium">All</button>
+            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Produce</button>
+            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Dairy</button>
+            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Meat</button>
+            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Pantry</button>
+            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Frozen</button>
+        </div>
+
+        <!-- Status Indicator -->
+        <div class="bg-white p-4 rounded-xl shadow-sm mb-6">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                    <i class="bi bi-arrow-repeat text-indigo-600 animate-spin"></i>
+                </div>
+                <div>
+                    <p class="font-medium">Syncing with family...</p>
+                    <p class="text-sm text-gray-500">Sarah is adding milk</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pantry Items -->
+        <div class="space-y-3">
+            <!-- Item 1: Apples -->
+            <div class="bg-white p-4 rounded-xl shadow-sm expiry-fresh">
+                <div class="flex justify-between items-start">
+                    <div class="flex items-center space-x-3">
+                        <div class="category-produce w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="bi bi-apple text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-medium">Apples</h3>
+                            <p class="text-sm text-gray-500">5 left • Expires in 7 days</p>
+                        </div>
+                    </div>
+                    <button class="p-2 rounded-full hover:bg-gray-100">
+                        <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Item 2: Milk -->
+            <div class="bg-white p-4 rounded-xl shadow-sm expiry-soon">
+                <div class="flex justify-between items-start">
+                    <div class="flex items-center space-x-3">
+                        <div class="category-dairy w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="bi bi-droplet text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-medium">Milk</h3>
+                            <p class="text-sm text-gray-500">1L • Expires tomorrow</p>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium">
+                            Use in recipe
+                        </button>
+                        <button class="p-2 rounded-full hover:bg-gray-100">
+                            <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Item 3: Chicken Breast -->
+            <div class="bg-white p-4 rounded-xl shadow-sm expiry-expired">
+                <div class="flex justify-between items-start">
+                    <div class="flex items-center space-x-3">
+                        <div class="category-meat w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="bi bi-egg-fried text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-medium">Chicken Breast</h3>
+                            <p class="text-sm text-gray-500">500g • Expired 2 days ago</p>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium">
+                            Discard
+                        </button>
+                        <button class="p-2 rounded-full hover:bg-gray-100">
+                            <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Add Item Modal -->
+    <div id="add-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div class="p-5 sticky top-0 bg-white border-b flex justify-between items-center">
+                <h3 class="text-lg font-bold">Add New Item</h3>
+                <button onclick="document.getElementById('add-modal').classList.add('hidden')" class="p-1 rounded-full hover:bg-gray-100">
+                    <i class="bi bi-x-lg text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div class="flex justify-center">
+                    <button class="w-24 h-24 rounded-xl bg-gray-100 flex flex-col items-center justify-center">
+                        <i class="bi bi-camera text-gray-400 text-2xl"></i>
+                        <span class="text-xs mt-2 text-gray-500">Add Photo</span>
+                    </button>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Item Name</label>
+                    <input type="text" class="w-full p-3 border rounded-lg" placeholder="e.g. Milk, Apples">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                    <select class="w-full p-3 border rounded-lg">
+                        <option>Select category</option>
+                        <option>Produce</option>
+                        <option>Dairy</option>
+                        <option>Meat</option>
+                        <option>Pantry</option>
+                        <option>Frozen</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
+                        <input type="number" class="w-full p-3 border rounded-lg" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Unit</label>
+                        <select class="w-full p-3 border rounded-lg">
+                            <option>pcs</option>
+                            <option>g</option>
+                            <option>kg</option>
+                            <option>ml</option>
+                            <option>L</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Expiration Date</label>
+                    <input type="date" class="w-full p-3 border rounded-lg">
+                </div>
+
+                <div class="pt-4">
+                    <button class="w-full py-3 bg-indigo-600 text-white rounded-lg font-medium flex items-center justify-center space-x-2">
+                        <i class="bi bi-save text-xl"></i>
+                        <span>Save Item</span>
+                    </button>
+                </div>
+
+                <div class="text-center">
+                    <button class="text-indigo-600 font-medium flex items-center justify-center space-x-2 mx-auto">
+                        <i class="bi bi-upc-scan text-xl"></i>
+                        <span>Scan Barcode</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shopping List -->
+    <section id="shopping" class="p-5 lg:p-8 hidden">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Shopping List</h2>
+            <button class="p-2 rounded-full bg-gray-100">
+                <i class="bi bi-plus-lg text-xl"></i>
+            </button>
+        </div>
+
+        <div class="space-y-3">
+            <!-- Auto-generated item -->
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="flex items-center space-x-3">
+                    <button class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center">
+                        <i class="bi bi-check-lg text-white hidden"></i>
+                    </button>
+                    <div>
+                        <h3 class="font-medium">Milk</h3>
+                        <p class="text-sm text-gray-500">Low stock • 1L remaining</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Manual item -->
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="flex items-center space-x-3">
+                    <button class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center">
+                        <i class="bi bi-check-lg text-white hidden"></i>
+                    </button>
+                    <div class="flex-1">
+                        <h3 class="font-medium">Whole wheat bread</h3>
+                        <p class="text-sm text-gray-500">Added manually</p>
+                    </div>
+                    <button class="p-2 rounded-full hover:bg-gray-100">
+                        <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Recipe Suggestions -->
+    <section id="recipes" class="p-5 lg:p-8 hidden">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Recipe Ideas</h2>
+            <div class="text-sm text-gray-500">Using expiring items</div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4">
+            <!-- Recipe 1 -->
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="h-40 bg-gray-200 relative">
+                    <div class="absolute top-3 left-3 px-2 py-1 rounded-full bg-white text-xs font-medium flex items-center">
+                        <i class="bi bi-clock text-amber-500 mr-1"></i>
+                        <span>25 mins</span>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <h3 class="font-bold text-lg mb-2">Apple Cinnamon Oatmeal</h3>
+                    <p class="text-gray-600 text-sm mb-3">Uses your expiring apples and milk</p>
+                    <div class="flex justify-between items-center">
+                        <div class="flex -space-x-2">
+                            <div class="w-6 h-6 rounded-full bg-indigo-100 border-2 border-white"></div>
+                            <div class="w-6 h-6 rounded-full bg-amber-100 border-2 border-white"></div>
+                            <div class="w-6 h-6 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center text-xs">+2</div>
+                        </div>
+                        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium">
+                            Cook Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recipe 2 -->
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="h-40 bg-gray-300 relative">
+                    <div class="absolute top-3 left-3 px-2 py-1 rounded-full bg-white text-xs font-medium flex items-center">
+                        <i class="bi bi-clock text-amber-500 mr-1"></i>
+                        <span>40 mins</span>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <h3 class="font-bold text-lg mb-2">Chicken Stir Fry</h3>
+                    <p class="text-gray-600 text-sm mb-3">Uses your expiring chicken and veggies</p>
+                    <div class="flex justify-between items-center">
+                        <div class="flex -space-x-2">
+                            <div class="w-6 h-6 rounded-full bg-red-100 border-2 border-white"></div>
+                            <div class="w-6 h-6 rounded-full bg-green-100 border-2 border-white"></div>
+                            <div class="w-6 h-6 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center text-xs">+3</div>
+                        </div>
+                        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium">
+                            Cook Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Expiring Soon Section -->
+    <section id="expiring" class="p-5 lg:p-8 hidden">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Expiring Soon</h2>
+            <div class="text-sm text-gray-500">5 items expiring in next 3 days</div>
+        </div>
+
+        <div class="space-y-3">
+            <div class="bg-white p-4 rounded-xl shadow-sm expiry-soon">
+                <div class="flex justify-between items-start">
+                    <div class="flex items-center space-x-3">
+                        <div class="category-dairy w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="bi bi-droplet text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-medium">Milk</h3>
+                            <p class="text-sm text-gray-500">1L • Expires tomorrow</p>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium">
+                            Use in recipe
+                        </button>
+                        <button class="p-2 rounded-full hover:bg-gray-100">
+                            <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm expiry-soon">
+                <div class="flex justify-between items-start">
+                    <div class="flex items-center space-x-3">
+                        <div class="category-produce w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="bi bi-carrot text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-medium">Carrots</h3>
+                            <p class="text-sm text-gray-500">200g • Expires in 2 days</p>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium">
+                            Use in recipe
+                        </button>
+                        <button class="p-2 rounded-full hover:bg-gray-100">
+                            <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Settings Section -->
+    <section id="settings" class="p-5 lg:p-8 hidden">
+        <h2 class="text-2xl font-bold mb-6">Settings</h2>
+
+        <div class="space-y-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm">
+                <h3 class="font-medium mb-4">Account</h3>
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-medium">John Doe</p>
+                            <p class="text-sm text-gray-500">john@example.com</p>
+                        </div>
+                        <button class="p-2 rounded-full hover:bg-gray-100">
+                            <i class="bi bi-pencil-square"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-medium">Family Plan</p>
+                            <p class="text-sm text-gray-500">4 members</p>
+                        </div>
+                        <button class="p-2 rounded-full hover:bg-gray-100">
+                            <i class="bi bi-gear-fill"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm">
+                <h3 class="font-medium mb-4">Preferences</h3>
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-medium">Expiration Alerts</p>
+                            <p class="text-sm text-gray-500">3 days before expiry</p>
+                        </div>
+                        <div class="relative inline-block w-12 mr-2 align-middle select-none">
+                            <input type="checkbox" id="toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" />
+                            <label for="toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-medium">Dark Mode</p>
+                        </div>
+                        <div class="relative inline-block w-12 mr-2 align-middle select-none">
+                            <input type="checkbox" id="toggle-dark" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" />
+                            <label for="toggle-dark" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm">
+                <h3 class="font-medium mb-4">Help & Support</h3>
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-medium">Help Center</p>
+                        </div>
+                        <i class="bi bi-chevron-right text-gray-400"></i>
+                    </div>
+
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-medium">Contact Support</p>
+                        </div>
+                        <i class="bi bi-chevron-right text-gray-400"></i>
+                    </div>
+
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-medium">About PantryPal</p>
+                            <p class="text-sm text-gray-500">Version 2.4.1</p>
+                        </div>
+                        <i class="bi bi-chevron-right text-gray-400"></i>
+                    </div>
+                </div>
+            </div>
+
+            <button class="w-full py-3 bg-gray-100 text-red-600 rounded-lg font-medium">
+                Sign Out
+            </button>
+        </div>
+    </section>
+</main>
+
+<!-- Floating Action Button (Mobile) -->
+<button onclick="document.getElementById('add-modal').classList.remove('hidden')"
+        class="lg:hidden fixed right-6 bottom-24 w-14 h-14 rounded-full bg-indigo-600 shadow-lg flex items-center justify-center text-white z-40">
+    <i class="bi bi-plus-lg text-xl"></i>
+</button>
+
+<!-- Scripts -->
+<script>
+    // Simple tab switching for demo
+    document.querySelectorAll('nav a').forEach(link => {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            const target = this.getAttribute('href');
+
+            // Hide all sections
+            document.querySelectorAll('main > section').forEach(section => {
+                section.classList.add('hidden');
+            });
+
+            // Show target section
+            const targetEl = document.querySelector(target);
+            if (targetEl) {
+                targetEl.classList.remove('hidden');
+            }
+
+            // Update active nav item
+            document.querySelectorAll('nav a').forEach(navLink => {
+                if (navLink === this) {
+                    navLink.classList.remove('text-gray-500');
+                    navLink.classList.add('text-indigo-600');
+                } else {
+                    navLink.classList.remove('text-indigo-600');
+                    navLink.classList.add('text-gray-500');
+                }
+            });
+        });
+    });
+
+    // Toggle checkboxes in shopping list
+    document.querySelectorAll('#shopping button').forEach(button => {
+        if (button.querySelector('i')) {
+            button.addEventListener('click', function () {
+                const icon = this.querySelector('i');
+                if (icon.classList.contains('hidden')) {
+                    this.classList.add('bg-indigo-600', 'border-indigo-600');
+                    icon.classList.remove('hidden');
+                } else {
+                    this.classList.remove('bg-indigo-600', 'border-indigo-600');
+                    icon.classList.add('hidden');
+                }
+            });
+        }
+    });
+
+    // Preferences toggles: switch label background color
+    const toggleSwitches = document.querySelectorAll('.toggle-checkbox');
+    toggleSwitches.forEach(toggle => {
+        toggle.addEventListener('change', function() {
+            const label = this.nextElementSibling;
+            if (this.checked) {
+                label.classList.remove('bg-gray-300');
+                label.classList.add('bg-indigo-600');
+            } else {
+                label.classList.remove('bg-indigo-600');
+                label.classList.add('bg-gray-300');
+            }
+        });
+    });
+</script>

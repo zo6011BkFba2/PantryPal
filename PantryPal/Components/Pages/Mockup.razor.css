@@ -1,0 +1,86 @@
+/* When using Blazor sidebar (250px wide), shift the mockup content */
+@media (min-width: 641px) {
+    .desktop-sidebar {
+        position: fixed;
+        top: 0;
+        left: 250px; /* same width as NavMenu */
+        width: 250px;
+        height: 100vh;
+    }
+
+    .desktop-content {
+        margin-left: 250px; /* pushes main content beside sidebar */
+    }
+}
+
+/* ========================= */
+/* Bootstrap Icon Sizing */
+/* ========================= */
+
+/* Default icon size = Tailwind text-xl (~20px) */
+.bi {
+    font-size: 1.25rem;
+    line-height: 1;
+    display: inline-block;
+}
+
+/* Bigger icons inside buttons (e.g. FAB, modal close) */
+button .bi {
+    font-size: 1.5rem;
+}
+
+/* Sidebar icons */
+.desktop-sidebar .bi {
+    font-size: 1.25rem;
+    margin-right: 0.25rem;
+}
+
+/* Muted/gray icons */
+.text-gray-400 .bi {
+    color: #9ca3af; /* Tailwind gray-400 */
+}
+
+/* ========================= */
+/* PantryPal mockup utility classes */
+/* ========================= */
+
+/* Category badges */
+.category-produce {
+    background-color: #84CC16;
+}
+/* Tailwind green-500-ish */
+.category-dairy {
+    background-color: #38BDF8;
+}
+/* Tailwind sky-400-ish */
+.category-meat {
+    background-color: #F87171;
+}
+/* Tailwind red-400-ish */
+.category-pantry {
+    background-color: #FBBF24;
+}
+/* Tailwind amber-400-ish */
+.category-frozen {
+    background-color: #60A5FA;
+}
+/* Tailwind blue-400-ish */
+
+/* Expiry state left borders */
+.expiry-fresh {
+    border-left: 4px solid #10B981;
+}
+/* emerald-500 */
+.expiry-soon {
+    border-left: 4px solid #F59E0B;
+}
+/* amber-500 */
+.expiry-expired {
+    border-left: 4px solid #EF4444;
+}
+/* red-500 */
+
+/* Mobile nav safe-area padding */
+.thumb-zone {
+    padding-bottom: env(safe-area-inset-bottom);
+}
