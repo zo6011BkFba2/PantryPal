@@ -1,10 +1,7 @@
-﻿using Microsoft.Data.SqlClient;
+﻿#if WINDOWS
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Threading.Tasks;
 
 namespace PantryPal.Services
@@ -26,7 +23,8 @@ namespace PantryPal.Services
                 using var conn = new SqlConnection(_connectionString);
                 await conn.OpenAsync();
 
-                using var cmd = new SqlCommand("SELECT name FROM sys.databases WHERE name IN ('pantrypal-db')", conn);
+                using var cmd = new SqlCommand(
+                    "SELECT name FROM sys.databases WHERE name IN ('pantrypal-db')", conn);
                 var result = await cmd.ExecuteScalarAsync();
 
                 return $"✅ Connected! Database: {result}";
@@ -38,3 +36,21 @@ namespace PantryPal.Services
         }
     }
 }
+#else
+using Microsoft.Extensions.Configuration;
+using System.Threading.Tasks;
+
+namespace PantryPal.Services
+{
+    // Stub for non‑Windows platforms
+    public class DatabaseService
+    {
+        public DatabaseService(IConfiguration config) { }
+
+        public Task<string> TestConnectionAsync()
+        {
+            return Task.FromResult("DatabaseService not available on this platform.");
+        }
+    }
+}
+#endif

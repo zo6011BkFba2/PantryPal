@@ -1,13 +1,16 @@
 ﻿@page "/"
 
-@inject PantryPal.Services.DatabaseService DbService
+@inject PantryPal.Services.DatabaseService? DbService
 
 @code {
     private string message = "";
 
     private async Task RunTest()
     {
-        message = await DbService.TestConnectionAsync();
+        if (DbService is not null)
+            message = await DbService.TestConnectionAsync();
+        else
+            message = "DatabaseService not available on this platform.";
     }
 }
 
@@ -87,11 +90,12 @@
 <!-- Main Content -->
 <main class="desktop-content pb-20 lg:pb-0">
 
-<h3>Database Test</h3>
-
-<button @onclick="RunTest">Test Connection</button>
-
-<p>@message</p>
+    @if (OperatingSystem.IsWindows())
+    {
+        <h3>Database Test</h3>
+        <button @onclick="RunTest">Test Connection</button>
+        <p>@message</p>
+    }
 
     <!-- Pantry Dashboard -->
     <section id="pantry" class="p-5 lg:p-8">
