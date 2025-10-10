@@ -10,10 +10,9 @@ namespace PantryPal
             var builder = MauiApp.CreateBuilder();
 
             // Load appsettings.json from packaged assets (cross‑platform)
-            using (var stream = FileSystem.OpenAppPackageFileAsync("appsettings.json").Result)
-            {
-                builder.Configuration.AddJsonStream(stream);
-            }
+            using var stream = FileSystem.OpenAppPackageFileAsync("appsettings.json")
+                                         .GetAwaiter().GetResult();
+            builder.Configuration.AddJsonStream(stream);
 
             builder
                 .UseMauiApp<App>()
@@ -29,10 +28,8 @@ namespace PantryPal
             builder.Logging.AddDebug();
 #endif
 
-// DatabaseService uses Microsoft.Data.SqlClient, which is not supported on Android/iOS.
-#if WINDOWS
+            // Register DatabaseService (real on Windows, stub elsewhere)
             builder.Services.AddSingleton<Services.DatabaseService>();
-#endif
 
             return builder.Build();
         }

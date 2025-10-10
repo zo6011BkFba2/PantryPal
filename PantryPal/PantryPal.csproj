@@ -58,7 +58,6 @@
 
         <!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
         <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
-        <None Remove="solution.txt" />
 
 		<!-- Package appsettings.json as an asset for Android-->
 		<MauiAsset Include="appsettings.json" LogicalName="appsettings.json" />
