@@ -25,10 +25,10 @@ namespace PantryPal.Services
                 using var conn = new SqlConnection(_connectionString);
                 await conn.OpenAsync();
 
-                using var cmd = new SqlCommand("SELECT TOP 1 name FROM sys.databases", conn);
+                using var cmd = new SqlCommand("SELECT name FROM sys.databases WHERE name IN ('pantrypal-db')", conn);
                 var result = await cmd.ExecuteScalarAsync();
 
-                return $"✅ Connected! First database: {result}";
+                return $"✅ Connected! Database: {result}";
             }
             catch (Exception ex)
             {
