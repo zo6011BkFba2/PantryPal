@@ -1,5 +1,16 @@
 ﻿@page "/"
 
+@inject PantryPal.Services.DatabaseService DbService
+
+@code {
+    private string message = "";
+
+    private async Task RunTest()
+    {
+        message = await DbService.TestConnectionAsync();
+    }
+}
+
 <!-- Mobile Navigation -->
 <nav class="lg:hidden fixed bottom-0 left-0 right-0 w-full bg-white shadow-lg rounded-t-2xl z-50 thumb-zone">
     <div class="flex justify-evenly py-3">
@@ -75,6 +86,12 @@
 
 <!-- Main Content -->
 <main class="desktop-content pb-20 lg:pb-0">
+
+<h3>Database Test</h3>
+
+<button @onclick="RunTest">Test Connection</button>
+
+<p>@message</p>
 
     <!-- Pantry Dashboard -->
     <section id="pantry" class="p-5 lg:p-8">

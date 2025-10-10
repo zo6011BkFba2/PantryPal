@@ -1,0 +1,39 @@
+﻿using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Threading.Tasks;
+
+namespace PantryPal.Services
+{
+    public class DatabaseService
+    {
+        private readonly string _connectionString;
+
+        public DatabaseService(IConfiguration config)
+        {
+            _connectionString = config.GetConnectionString("pantrypal-db");
+        }
+
+        public async Task<string> TestConnectionAsync()
+        {
+            try
+            {
+                using var conn = new SqlConnection(_connectionString);
+                await conn.OpenAsync();
+
+                using var cmd = new SqlCommand("SELECT TOP 1 name FROM sys.databases", conn);
+                var result = await cmd.ExecuteScalarAsync();
+
+                return $"✅ Connected! First database: {result}";
+            }
+            catch (Exception ex)
+            {
+                return $"❌ Connection failed: {ex.Message}";
+            }
+        }
+    }
+}
