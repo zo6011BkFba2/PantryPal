@@ -15,7 +15,8 @@ namespace PantryPal.Services
 
         public DatabaseService(IConfiguration config)
         {
-            _connectionString = config.GetConnectionString("pantrypal-db");
+            _connectionString = config.GetConnectionString("pantrypal-db")
+                ?? throw new InvalidOperationException("Connection string 'pantrypal-db' not found.");
         }
 
         public async Task<string> TestConnectionAsync()

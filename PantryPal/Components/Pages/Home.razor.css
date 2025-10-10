@@ -1,5 +1,5 @@
 /* When using Blazor sidebar (250px wide), shift the mockup content */
-@media (min-width: 641px) {
+@media (min-width: 1024px) {
     .desktop-sidebar {
         position: fixed;
         top: 0;
