@@ -1,84 +1,42 @@
-﻿<!-- Main Home Page for PantryPal Application -->
-@page "/"
+﻿@page "/"
 
-<!-- Inject Database Service -->
-@inject PantryPal.Services.DatabaseService? DbService
-
-<!-- C# Code for Running Database Test -->
-@code {
-    private string message = "";
-
-    private async Task RunTest()
-    {
-        if (DbService is not null)
-            message = await DbService.TestConnectionAsync();
-        else
-            message = "DatabaseService not available on this platform.";
-    }
-}
-
-<!-- Mobile Navigation -->
-<nav class="lg:hidden fixed bottom-0 left-0 right-0 w-full bg-white shadow-lg rounded-t-2xl z-50 thumb-zone">
-    <div class="flex justify-evenly py-3">
-        <a href="#pantry" class="flex flex-col items-center text-indigo-600">
-            <i class="bi bi-house-door-fill text-xl"></i>
-            <span class="text-xs mt-1">Pantry</span>
-        </a>
-        <a href="#shopping" class="flex flex-col items-center text-gray-500">
-            <i class="bi bi-cart-fill text-xl"></i>
-            <span class="text-xs mt-1">Shop</span>
-        </a>
-        <a href="#recipes" class="flex flex-col items-center text-gray-500">
-            <i class="bi bi-book-fill text-xl"></i>
-            <span class="text-xs mt-1">Recipes</span>
-        </a>
-        <a href="#expiring" class="flex flex-col items-center text-gray-500">
-            <i class="bi bi-alarm text-xl"></i>
-            <span class="text-xs mt-1">Expiring Soon</span>
-        </a>
-        <a href="#settings" class="flex flex-col items-center text-gray-500">
-            <i class="bi bi-gear-fill text-xl"></i>
-            <span class="text-xs mt-1">Settings</span>
-        </a>
-    </div>
-</nav>
-
+<!--
+Mockup-only Home page aligned to PantryPal requirements.
+Static content + simple client-side behaviors (no real data, storage, or backend).
+All buttons have mockup functionality: tab switching, toggle states, open/close modals, visual check states,
+and lightweight “toast” messages. Desktop sidebar navigation is fixed and mirrors mobile behavior.
+-->
 <!-- Desktop Sidebar -->
-<aside class="desktop-sidebar hidden lg:block fixed h-full bg-white shadow-sm z-40">
+<aside class="desktop-sidebar fixed h-full bg-white shadow-sm z-40" aria-label="Primary navigation">
     <div class="p-6">
         <div class="flex items-center space-x-3 mb-8">
-            <div class="bg-indigo-100 p-2 rounded-lg">
+            <div class="bg-indigo-100 p-2 rounded-lg" aria-hidden="true">
                 <i class="bi bi-box-seam text-indigo-600 text-xl"></i>
             </div>
             <h1 class="text-xl font-bold">PantryPal</h1>
         </div>
 
-        <nav class="space-y-2">
-            <a href="#pantry" class="flex items-center space-x-3 p-3 rounded-lg bg-indigo-50 text-indigo-700">
-                <i class="bi bi-house-door-fill"></i>
-                <span>Pantry</span>
+        <nav class="space-y-2" role="navigation" aria-label="Desktop sections">
+            <a href="javascript:void(0)" data-route="#pantry" class="nav-btn active flex items-center space-x-3 p-3 rounded-lg bg-indigo-50 text-indigo-700" aria-label="Pantry">
+                <i class="bi bi-house-door-fill" aria-hidden="true"></i><span>Pantry</span>
             </a>
-            <a href="#shopping" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100">
-                <i class="bi bi-cart-fill"></i>
-                <span>Shopping List</span>
+            <a href="javascript:void(0)" data-route="#shopping" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Shopping List">
+                <i class="bi bi-cart-fill" aria-hidden="true"></i><span>Shopping List</span>
             </a>
-            <a href="#recipes" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100">
-                <i class="bi bi-book-fill"></i>
-                <span>Recipes</span>
+            <a href="javascript:void(0)" data-route="#recipes" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Recipes">
+                <i class="bi bi-book-fill" aria-hidden="true"></i><span>Recipes</span>
             </a>
-            <a href="#expiring" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100">
-                <i class="bi bi-alarm"></i>
-                <span>Expiring Soon</span>
+            <a href="javascript:void(0)" data-route="#expiring" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Expiring Soon">
+                <i class="bi bi-alarm" aria-hidden="true"></i><span>Expiring Soon</span>
             </a>
-            <a href="#settings" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100">
-                <i class="bi bi-gear-fill"></i>
-                <span>Settings</span>
+            <a href="javascript:void(0)" data-route="#settings" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Settings">
+                <i class="bi bi-gear-fill" aria-hidden="true"></i><span>Settings</span>
             </a>
         </nav>
 
         <div class="absolute bottom-0 left-0 right-0 p-6 border-t">
             <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center" aria-hidden="true">
                     <i class="bi bi-person text-indigo-600"></i>
                 </div>
                 <div>
@@ -90,137 +48,199 @@
     </div>
 </aside>
 
+<!-- Mobile Bottom Navigation -->
+<nav class="mobile-bottom-nav lg:hidden fixed bottom-0 left-0 right-0 w-full bg-white shadow-lg rounded-t-2xl z-50 thumb-zone" role="navigation" aria-label="Mobile sections">
+    <div class="flex justify-evenly py-3">
+        <a href="javascript:void(0)" data-route="#pantry"
+            class="mobile-nav-btn active flex flex-col items-center"
+            aria-label="Pantry">
+            <i class="bi bi-house-door-fill text-xl"></i>
+            <span class="text-xs mt-1">Pantry</span>
+        </a>
+        <a href="javascript:void(0)" data-route="#shopping" class="mobile-nav-btn flex flex-col items-center text-gray-500" aria-label="Shopping List">
+            <i class="bi bi-cart-fill text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Shopping</span>
+        </a>
+        <a href="javascript:void(0)" data-route="#recipes" class="mobile-nav-btn flex flex-col items-center text-gray-500" aria-label="Recipes">
+            <i class="bi bi-book-fill text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Recipes</span>
+        </a>
+        <a href="javascript:void(0)" data-route="#expiring" class="mobile-nav-btn flex flex-col items-center text-gray-500" aria-label="Expiring Soon">
+            <i class="bi bi-alarm text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Expiring</span>
+        </a>
+        <a href="javascript:void(0)" data-route="#settings" class="mobile-nav-btn flex flex-col items-center text-gray-500" aria-label="Settings">
+            <i class="bi bi-gear-fill text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Settings</span>
+        </a>
+    </div>
+</nav>
+
+<!-- Lightweight toast -->
+<div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toast-text">Action complete.</span>
+</div>
+
 <!-- Main Content -->
 <main class="desktop-content pb-20 lg:pb-0">
-
-    @if (OperatingSystem.IsWindows())
-    {
-        <h3>Database Test</h3>
-        <button @onclick="RunTest">Test Connection</button>
-        <p>@message</p>
-    }
-
-    <!-- Pantry Dashboard -->
+    <!-- Pantry Module -->
     <section id="pantry" class="p-5 lg:p-8">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">My Pantry</h2>
-            <div class="flex space-x-2">
-                <button class="p-2 rounded-full bg-gray-100">
-                    <i class="bi bi-funnel"></i>
+            <div class="flex space-x-2" role="group" aria-label="Pantry actions">
+                <button class="p-2 rounded-full bg-gray-100" aria-label="Filter items" data-action="toast" data-text="Filter (mock)">
+                    <i class="bi bi-funnel" aria-hidden="true"></i>
                 </button>
-                <button class="p-2 rounded-full bg-gray-100">
-                    <i class="bi bi-search"></i>
+                <button class="p-2 rounded-full bg-gray-100" aria-label="Search items" data-action="toast" data-text="Search (mock)">
+                    <i class="bi bi-search" aria-hidden="true"></i>
                 </button>
+                <button class="p-2 rounded-full bg-indigo-600 text-white" aria-label="Add item" data-action="open-modal" data-target="#add-item-modal">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Household Sync Status -->
+        <div class="bg-white p-4 rounded-xl shadow-sm mb-6" role="status" aria-live="polite">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center" aria-hidden="true">
+                    <i class="bi bi-arrow-repeat text-indigo-600 animate-spin"></i>
+                </div>
+                <div>
+                    <p class="font-medium">Syncing with household...</p>
+                    <p class="text-sm text-gray-500">Sarah is adding Milk</p>
+                </div>
             </div>
         </div>
 
         <!-- Category Filters -->
-        <div class="flex flex-wrap gap-2 mb-6">
-            <button class="px-4 py-2 rounded-full bg-indigo-600 text-white text-sm font-medium">All</button>
-            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Produce</button>
-            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Dairy</button>
-            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Meat</button>
-            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Pantry</button>
-            <button class="px-4 py-2 rounded-full bg-gray-100 text-gray-800 text-sm font-medium">Frozen</button>
+        <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Category filters">
+            <button class="chip chip-active" data-action="chip">All</button>
+            <button class="chip" data-action="chip">Produce</button>
+            <button class="chip" data-action="chip">Dairy</button>
+            <button class="chip" data-action="chip">Meat</button>
+            <button class="chip" data-action="chip">Pantry</button>
+            <button class="chip" data-action="chip">Frozen</button>
         </div>
 
-        <!-- Status Indicator -->
-        <div class="bg-white p-4 rounded-xl shadow-sm mb-6">
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                    <i class="bi bi-arrow-repeat text-indigo-600 animate-spin"></i>
-                </div>
-                <div>
-                    <p class="font-medium">Syncing with family...</p>
-                    <p class="text-sm text-gray-500">Sarah is adding milk</p>
-                </div>
+        <!-- Analytics -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" aria-label="Pantry analytics">
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <p class="text-sm text-gray-500">Expiring soon</p>
+                <p class="text-2xl font-bold">2</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <p class="text-sm text-gray-500">Expired</p>
+                <p class="text-2xl font-bold">1</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <p class="text-sm text-gray-500">Low stock</p>
+                <p class="text-2xl font-bold">1</p>
             </div>
         </div>
 
-        <!-- Pantry Items -->
+        <!-- Pantry Items (consistent with SQL seed) -->
         <div class="space-y-3">
-            <!-- Item 1: Apples -->
+            <!-- Apples -->
             <div class="bg-white p-4 rounded-xl shadow-sm expiry-fresh">
                 <div class="flex justify-between items-start">
                     <div class="flex items-center space-x-3">
-                        <div class="category-produce w-12 h-12 rounded-lg flex items-center justify-center">
+                        <div class="category-produce w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
                             <i class="bi bi-apple text-white text-xl"></i>
                         </div>
                         <div>
                             <h3 class="font-medium">Apples</h3>
-                            <p class="text-sm text-gray-500">5 left • Expires in 7 days</p>
+                            <p class="text-sm text-gray-500">5 pcs • Expires in 7 days</p>
+                            <p class="text-xs text-gray-400">Low-calorie, fiber-rich</p>
+                            <p class="text-xs text-gray-400">Suggestion: Farmers Market • $1.49/pc</p>
                         </div>
                     </div>
-                    <button class="p-2 rounded-full hover:bg-gray-100">
-                        <i class="bi bi-three-dots-vertical text-gray-400"></i>
-                    </button>
+                    <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Edit Apples" data-action="open-modal" data-target="#edit-item-modal" data-item="Apples">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
+                        <button class="icon-btn" aria-label="More actions for Apples" data-action="toast" data-text="More actions (mock)">
+                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <!-- Item 2: Carrots -->
+            <!-- Carrots -->
             <div class="bg-white p-4 rounded-xl shadow-sm expiry-soon">
                 <div class="flex justify-between items-start">
                     <div class="flex items-center space-x-3">
-                        <div class="category-produce w-12 h-12 rounded-lg flex items-center justify-center">
-                            <i class="bi bi-apple text-white text-xl"></i>
+                        <div class="category-produce w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
+                            <i class="bi bi-basket text-white text-xl"></i>
                         </div>
                         <div>
                             <h3 class="font-medium">Carrots</h3>
-                            <p class="text-sm text-gray-500">200g • Expires in 2 days</p>
+                            <p class="text-sm text-gray-500">200 g • Expires in 2 days</p>
+                            <p class="text-xs text-gray-400">Vitamin A, fiber</p>
+                            <p class="text-xs text-gray-400">Suggestion: HEB • $0.99/200g</p>
                         </div>
                     </div>
                     <div class="flex space-x-2">
-                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium">
+                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Chicken Stir Fry">
                             Use in recipe
                         </button>
-                        <button class="p-2 rounded-full hover:bg-gray-100">
-                            <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                        <button class="icon-btn" aria-label="Edit Carrots" data-action="open-modal" data-target="#edit-item-modal" data-item="Carrots">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
+                        <button class="icon-btn" aria-label="More actions for Carrots" data-action="toast" data-text="More actions (mock)">
+                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Item 3: Milk -->
+            <!-- Milk -->
             <div class="bg-white p-4 rounded-xl shadow-sm expiry-soon">
                 <div class="flex justify-between items-start">
                     <div class="flex items-center space-x-3">
-                        <div class="category-dairy w-12 h-12 rounded-lg flex items-center justify-center">
+                        <div class="category-dairy w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
                             <i class="bi bi-droplet text-white text-xl"></i>
                         </div>
                         <div>
                             <h3 class="font-medium">Milk</h3>
-                            <p class="text-sm text-gray-500">1L • Expires tomorrow</p>
+                            <p class="text-sm text-gray-500">1 L • Expires tomorrow</p>
+                            <p class="text-xs text-gray-400">Protein, calcium</p>
+                            <p class="text-xs text-gray-400">Suggestion: HEB nearby • $2.99/L</p>
                         </div>
                     </div>
                     <div class="flex space-x-2">
-                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium">
+                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Cinnamon Oatmeal">
                             Use in recipe
                         </button>
-                        <button class="p-2 rounded-full hover:bg-gray-100">
-                            <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                        <button class="icon-btn" aria-label="Edit Milk" data-action="open-modal" data-target="#edit-item-modal" data-item="Milk">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
+                        <button class="icon-btn" aria-label="More actions for Milk" data-action="toast" data-text="More actions (mock)">
+                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Item 4: Chicken Breast -->
+            <!-- Chicken Breast -->
             <div class="bg-white p-4 rounded-xl shadow-sm expiry-expired">
                 <div class="flex justify-between items-start">
                     <div class="flex items-center space-x-3">
-                        <div class="category-meat w-12 h-12 rounded-lg flex items-center justify-center">
+                        <div class="category-meat w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
                             <i class="bi bi-egg-fried text-white text-xl"></i>
                         </div>
                         <div>
                             <h3 class="font-medium">Chicken Breast</h3>
-                            <p class="text-sm text-gray-500">500g • Expired 2 days ago</p>
+                            <p class="text-sm text-gray-500">500 g • Expired 2 days ago</p>
+                            <p class="text-xs text-gray-400">High-protein, low-fat</p>
+                            <p class="text-xs text-gray-400">Suggestion: Costco • $2.99/lb</p>
                         </div>
                     </div>
                     <div class="flex space-x-2">
-                        <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium">
+                        <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium" data-action="toast" data-text="Discarded (mock)">
                             Discard
                         </button>
-                        <button class="p-2 rounded-full hover:bg-gray-100">
-                            <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                        <button class="icon-btn" aria-label="Edit Chicken Breast" data-action="open-modal" data-target="#edit-item-modal" data-item="Chicken Breast">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
+                        <button class="icon-btn" aria-label="More actions for Chicken Breast" data-action="toast" data-text="More actions (mock)">
+                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -228,32 +248,32 @@
         </div>
     </section>
 
-    <!-- Add Item Modal -->
-    <div id="add-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <div class="p-5 sticky top-0 bg-white border-b flex justify-between items-center">
-                <h3 class="text-lg font-bold">Add New Item</h3>
-                <button onclick="document.getElementById('add-modal').classList.add('hidden')" class="p-1 rounded-full hover:bg-gray-100">
-                    <i class="bi bi-x-lg text-xl"></i>
+    <!-- Add Item Modal (mockup) -->
+    <div id="add-item-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-item-title">
+        <div class="modal-card" role="document">
+            <div class="modal-header">
+                <h3 id="add-item-title" class="text-lg font-bold">Add New Item</h3>
+                <button class="icon-btn" aria-label="Close add item modal" data-action="close-modal" data-target="#add-item-modal">
+                    <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
                 </button>
             </div>
 
-            <div class="p-5 space-y-4">
+            <div class="modal-body">
                 <div class="flex justify-center">
-                    <button class="w-24 h-24 rounded-xl bg-gray-100 flex flex-col items-center justify-center">
-                        <i class="bi bi-camera text-gray-400 text-2xl"></i>
+                    <button class="photo-btn" aria-label="Add photo" data-action="toast" data-text="Photo add (mock)">
+                        <i class="bi bi-camera text-2xl" aria-hidden="true"></i>
                         <span class="text-xs mt-2 text-gray-500">Add Photo</span>
                     </button>
                 </div>
 
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Item Name</label>
-                    <input type="text" class="w-full p-3 border rounded-lg" placeholder="e.g. Milk, Apples">
+                <div class="form-field">
+                    <label class="label" for="item-name">Item Name</label>
+                    <input id="item-name" type="text" class="input" placeholder="e.g. Milk, Apples">
                 </div>
 
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
-                    <select class="w-full p-3 border rounded-lg">
+                <div class="form-field">
+                    <label class="label" for="item-category">Category</label>
+                    <select id="item-category" class="input" aria-label="Select category">
                         <option>Select category</option>
                         <option>Produce</option>
                         <option>Dairy</option>
@@ -264,13 +284,13 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
-                        <input type="number" class="w-full p-3 border rounded-lg" placeholder="0">
+                    <div class="form-field">
+                        <label class="label" for="item-qty">Quantity</label>
+                        <input id="item-qty" type="number" class="input" placeholder="0">
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Unit</label>
-                        <select class="w-full p-3 border rounded-lg">
+                    <div class="form-field">
+                        <label class="label" for="item-unit">Unit</label>
+                        <select id="item-unit" class="input" aria-label="Select unit">
                             <option>pcs</option>
                             <option>g</option>
                             <option>kg</option>
@@ -280,22 +300,87 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Expiration Date</label>
-                    <input type="date" class="w-full p-3 border rounded-lg">
+                <div class="form-field">
+                    <label class="label" for="item-exp">Expiration Date</label>
+                    <input id="item-exp" type="date" class="input">
                 </div>
 
                 <div class="pt-4">
-                    <button class="w-full py-3 bg-indigo-600 text-white rounded-lg font-medium flex items-center justify-center space-x-2">
-                        <i class="bi bi-save text-xl"></i>
+                    <button class="primary-btn w-full" aria-label="Save item" data-action="toast" data-text="Item saved (mock)">
+                        <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Item</span>
                     </button>
                 </div>
 
-                <div class="text-center">
-                    <button class="text-indigo-600 font-medium flex items-center justify-center space-x-2 mx-auto">
-                        <i class="bi bi-upc-scan text-xl"></i>
+                <div class="text-center mt-2">
+                    <button class="link-btn" aria-label="Scan barcode" data-action="toast" data-text="Barcode scan (mock)">
+                        <i class="bi bi-upc-scan text-xl" aria-hidden="true"></i>
                         <span>Scan Barcode</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Item Modal (mockup) -->
+    <div id="edit-item-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-item-title">
+        <div class="modal-card" role="document">
+            <div class="modal-header">
+                <h3 id="edit-item-title" class="text-lg font-bold">Edit Item</h3>
+                <button class="icon-btn" aria-label="Close edit item modal" data-action="close-modal" data-target="#edit-item-modal">
+                    <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <p class="text-sm text-gray-600 mb-3"><strong>Item:</strong> <span id="edit-item-name">Selected</span></p>
+
+                <div class="form-field">
+                    <label class="label" for="edit-name">Item Name</label>
+                    <input id="edit-name" type="text" class="input" placeholder="e.g. Milk">
+                </div>
+
+                <div class="form-field">
+                    <label class="label" for="edit-category">Category</label>
+                    <select id="edit-category" class="input">
+                        <option>Produce</option>
+                        <option>Dairy</option>
+                        <option>Meat</option>
+                        <option>Pantry</option>
+                        <option>Frozen</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="form-field">
+                        <label class="label" for="edit-qty">Quantity</label>
+                        <input id="edit-qty" type="number" class="input" placeholder="0">
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="edit-unit">Unit</label>
+                        <select id="edit-unit" class="input">
+                            <option>pcs</option>
+                            <option>g</option>
+                            <option>kg</option>
+                            <option>ml</option>
+                            <option>L</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label class="label" for="edit-exp">Expiration Date</label>
+                    <input id="edit-exp" type="date" class="input">
+                </div>
+
+                <div class="pt-4 flex gap-2">
+                    <button class="primary-btn flex-1" aria-label="Save changes" data-action="toast" data-text="Item updated (mock)">
+                        <i class="bi bi-save text-xl" aria-hidden="true"></i>
+                        <span>Save Changes</span>
+                    </button>
+                    <button class="danger-btn flex-1" aria-label="Discard item" data-action="toast" data-text="Item discarded (mock)">
+                        <i class="bi bi-trash text-xl" aria-hidden="true"></i>
+                        <span>Discard</span>
                     </button>
                 </div>
             </div>
@@ -306,146 +391,259 @@
     <section id="shopping" class="p-5 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Shopping List</h2>
-            <button class="p-2 rounded-full bg-gray-100">
-                <i class="bi bi-plus-lg text-xl"></i>
-            </button>
+            <div class="flex items-center gap-2">
+                <button class="p-2 rounded-full bg-gray-100" aria-label="Add shopping item" data-action="open-modal" data-target="#add-shopping-modal">
+                    <i class="bi bi-plus-lg text-xl" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
 
         <div class="space-y-3">
-            <!-- Auto-generated items -->
+            <!-- Auto-tagged items consistent with Pantry -->
             <div class="bg-white p-4 rounded-xl shadow-sm">
-                <div class="flex items-center space-x-3">
-                    <button class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center">
-                        <i class="bi bi-check-lg text-white hidden"></i>
-                    </button>
-                    <div>
-                        <h3 class="font-medium">Apples</h3>
-                        <p class="text-sm text-gray-500">5 remaining</p>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Apples completed" data-action="check">
+                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
+                        </button>
+                        <div>
+                            <h3 class="font-medium">Apples</h3>
+                            <p class="text-sm text-gray-500">
+                                5 pcs <span class="tag">Auto</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Remove Apples" data-action="toast" data-text="Removed Apples (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </div>
             </div>
 
             <div class="bg-white p-4 rounded-xl shadow-sm">
-                <div class="flex items-center space-x-3">
-                    <button class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center">
-                        <i class="bi bi-check-lg text-white hidden"></i>
-                    </button>
-                    <div>
-                        <h3 class="font-medium">Carrots</h3>
-                        <p class="text-sm text-gray-500">Low stock • 200g remaining</p>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Carrots completed" data-action="check">
+                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
+                        </button>
+                        <div>
+                            <h3 class="font-medium">Carrots</h3>
+                            <p class="text-sm text-gray-500">
+                                200 g <span class="tag">Auto</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Remove Carrots" data-action="toast" data-text="Removed Carrots (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </div>
             </div>
 
             <div class="bg-white p-4 rounded-xl shadow-sm">
-                <div class="flex items-center space-x-3">
-                    <button class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center">
-                        <i class="bi bi-check-lg text-white hidden"></i>
-                    </button>
-                    <div>
-                        <h3 class="font-medium">Milk</h3>
-                        <p class="text-sm text-gray-500">Expires tomorrow • Low stock • 1L remaining</p>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Milk completed" data-action="check">
+                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
+                        </button>
+                        <div>
+                            <h3 class="font-medium">Milk</h3>
+                            <p class="text-sm text-gray-500">
+                                1 L • Expires tomorrow <span class="tag">Auto</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Remove Milk" data-action="toast" data-text="Removed Milk (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </div>
             </div>
 
             <div class="bg-white p-4 rounded-xl shadow-sm">
-                <div class="flex items-center space-x-3">
-                    <button class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center">
-                        <i class="bi bi-check-lg text-white hidden"></i>
-                    </button>
-                    <div>
-                        <h3 class="font-medium">Chicken Breast</h3>
-                        <p class="text-sm text-gray-500">Expired 2 days ago • 500g remaining</p>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Chicken Breast completed" data-action="check">
+                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
+                        </button>
+                        <div>
+                            <h3 class="font-medium">Chicken Breast</h3>
+                            <p class="text-sm text-gray-500">
+                                500 g <span class="tag">Auto</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Remove Chicken Breast" data-action="toast" data-text="Removed Chicken Breast (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
     </section>
+
+    <!-- Add Shopping Item Modal (mockup) -->
+    <div id="add-shopping-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-shopping-title">
+        <div class="modal-card" role="document">
+            <div class="modal-header">
+                <h3 id="add-shopping-title" class="text-lg font-bold">Add Shopping Item</h3>
+                <button class="icon-btn" aria-label="Close add shopping modal" data-action="close-modal" data-target="#add-shopping-modal">
+                    <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="form-field">
+                    <label class="label" for="shop-name">Item Name</label>
+                    <input id="shop-name" type="text" class="input" placeholder="e.g. Eggs">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="form-field">
+                        <label class="label" for="shop-qty">Quantity</label>
+                        <input id="shop-qty" type="number" class="input">
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="shop-unit">Unit</label>
+                        <select id="shop-unit" class="input">
+                            <option>pcs</option>
+                            <option>g</option>
+                            <option>kg</option>
+                            <option>ml</option>
+                            <option>L</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label class="label" for="shop-source">Source</label>
+                    <select id="shop-source" class="input">
+                        <option>auto</option>
+                        <option>manual</option>
+                    </select>
+                </div>
+
+                <div class="pt-4">
+                    <button class="primary-btn w-full" aria-label="Save shopping item" data-action="toast" data-text="Shopping item saved (mock)">
+                        <i class="bi bi-save text-xl" aria-hidden="true"></i>
+                        <span>Save Item</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Recipe Suggestions -->
     <section id="recipes" class="p-5 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Recipe Ideas</h2>
-            <div class="text-sm text-gray-500">Using expiring items</div>
+            <div class="text-sm text-gray-500">Prioritizing items nearing expiration</div>
         </div>
 
         <div class="grid grid-cols-1 gap-4">
-            <!-- Recipe 1 -->
+            <!-- Apple Cinnamon Oatmeal -->
             <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                <div class="h-40 bg-gray-200 relative">
+                <div class="h-40 bg-gray-200 relative" aria-hidden="true">
                     <div class="absolute top-3 left-3 px-2 py-1 rounded-full bg-white text-xs font-medium flex items-center">
-                        <i class="bi bi-clock text-amber-500 mr-1"></i>
+                        <i class="bi bi-clock text-amber-500 mr-1" aria-hidden="true"></i>
                         <span>25 mins</span>
                     </div>
                 </div>
                 <div class="p-4">
                     <h3 class="font-bold text-lg mb-2">Apple Cinnamon Oatmeal</h3>
-                    <p class="text-gray-600 text-sm mb-3">Uses your expiring apples and milk</p>
+                    <p class="text-gray-600 text-sm mb-3">Warm oatmeal with apples and milk.</p>
                     <div class="flex justify-between items-center">
-                        <div class="flex -space-x-2">
-                            <div class="w-6 h-6 rounded-full bg-indigo-100 border-2 border-white"></div>
-                            <div class="w-6 h-6 rounded-full bg-amber-100 border-2 border-white"></div>
-                            <div class="w-6 h-6 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center text-xs">+2</div>
+                        <div class="flex gap-2">
+                            <span class="tag">Breakfast</span>
                         </div>
-                        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium">
-                            Cook Now
-                        </button>
+                        <div class="flex gap-2">
+                            <button class="secondary-btn text-sm" aria-label="Save Apple Cinnamon Oatmeal" data-action="toast" data-text="Recipe saved (mock)">Save</button>
+                            <button class="primary-btn text-sm" aria-label="View Apple Cinnamon Oatmeal" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Cinnamon Oatmeal">View</button>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Recipe 2 -->
+            <!-- Chicken Stir Fry -->
             <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                <div class="h-40 bg-gray-300 relative">
+                <div class="h-40 bg-gray-300 relative" aria-hidden="true">
                     <div class="absolute top-3 left-3 px-2 py-1 rounded-full bg-white text-xs font-medium flex items-center">
-                        <i class="bi bi-clock text-amber-500 mr-1"></i>
+                        <i class="bi bi-clock text-amber-500 mr-1" aria-hidden="true"></i>
                         <span>40 mins</span>
                     </div>
                 </div>
                 <div class="p-4">
                     <h3 class="font-bold text-lg mb-2">Chicken Stir Fry</h3>
-                    <p class="text-gray-600 text-sm mb-3">Uses your expiring chicken and carrots</p>
+                    <p class="text-gray-600 text-sm mb-3">Quick stir fry with chicken and carrots.</p>
                     <div class="flex justify-between items-center">
-                        <div class="flex -space-x-2">
-                            <div class="w-6 h-6 rounded-full bg-red-100 border-2 border-white"></div>
-                            <div class="w-6 h-6 rounded-full bg-green-100 border-2 border-white"></div>
-                            <div class="w-6 h-6 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center text-xs">+3</div>
+                        <div class="flex gap-2">
+                            <span class="tag">Dinner</span>
                         </div>
-                        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium">
-                            Cook Now
-                        </button>
+                        <div class="flex gap-2">
+                            <button class="secondary-btn text-sm" aria-label="Save Chicken Stir Fry" data-action="toast" data-text="Recipe saved (mock)">Save</button>
+                            <button class="primary-btn text-sm" aria-label="View Chicken Stir Fry" data-action="open-modal" data-target="#recipe-modal" data-recipe="Chicken Stir Fry">View</button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Expiring Soon Section -->
+    <!-- Recipe Modal (mockup) -->
+    <div id="recipe-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title">
+        <div class="modal-card" role="document">
+            <div class="modal-header">
+                <h3 id="recipe-modal-title" class="text-lg font-bold">Recipe</h3>
+                <button class="icon-btn" aria-label="Close recipe modal" data-action="close-modal" data-target="#recipe-modal">
+                    <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="text-sm text-gray-600 mb-2" id="recipe-desc">Description</p>
+                <p class="text-sm text-gray-600 mb-4" id="recipe-meta">Cook time: — mins • Servings: 1</p>
+
+                <h4 class="font-medium mb-2">Ingredients</h4>
+                <ul class="list-disc list-inside text-sm text-gray-700 mb-4" id="recipe-ingredients">
+                    <li>Ingredient — qty unit</li>
+                </ul>
+
+                <div class="flex gap-2">
+                    <button class="primary-btn flex-1" aria-label="Start cooking" data-action="toast" data-text="Cooking started (mock)">Cook Now</button>
+                    <button class="secondary-btn flex-1" aria-label="Save recipe" data-action="toast" data-text="Recipe saved (mock)">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Expiring Soon -->
     <section id="expiring" class="p-5 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Expiring Soon</h2>
-            <div class="text-sm text-gray-500">3 item(s) expiring soon</div>
+            <div class="text-sm text-gray-500">2 item(s) expiring soon • 1 expired</div>
         </div>
 
         <div class="space-y-3">
             <div class="bg-white p-4 rounded-xl shadow-sm expiry-soon">
                 <div class="flex justify-between items-start">
                     <div class="flex items-center space-x-3">
-                        <div class="category-produce w-12 h-12 rounded-lg flex items-center justify-center">
-                            <i class="bi bi-apple text-white text-xl"></i>
+                        <div class="category-produce w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
+                            <i class="bi bi-basket text-white text-xl"></i>
                         </div>
                         <div>
                             <h3 class="font-medium">Carrots</h3>
-                            <p class="text-sm text-gray-500">200g • Expires in 2 days</p>
+                            <p class="text-sm text-gray-500">200 g • Expires in 2 days</p>
                         </div>
                     </div>
                     <div class="flex space-x-2">
-                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium">
+                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Chicken Stir Fry">
                             Use in recipe
                         </button>
-                        <button class="p-2 rounded-full hover:bg-gray-100">
-                            <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                        <button class="icon-btn" aria-label="More actions for Carrots" data-action="toast" data-text="More actions (mock)">
+                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -454,20 +652,20 @@
             <div class="bg-white p-4 rounded-xl shadow-sm expiry-soon">
                 <div class="flex justify-between items-start">
                     <div class="flex items-center space-x-3">
-                        <div class="category-dairy w-12 h-12 rounded-lg flex items-center justify-center">
+                        <div class="category-dairy w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
                             <i class="bi bi-droplet text-white text-xl"></i>
                         </div>
                         <div>
                             <h3 class="font-medium">Milk</h3>
-                            <p class="text-sm text-gray-500">1L • Expires tomorrow</p>
+                            <p class="text-sm text-gray-500">1 L • Expires tomorrow</p>
                         </div>
                     </div>
                     <div class="flex space-x-2">
-                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium">
+                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Cinnamon Oatmeal">
                             Use in recipe
                         </button>
-                        <button class="p-2 rounded-full hover:bg-gray-100">
-                            <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                        <button class="icon-btn" aria-label="More actions for Milk" data-action="toast" data-text="More actions (mock)">
+                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -476,20 +674,20 @@
             <div class="bg-white p-4 rounded-xl shadow-sm expiry-expired">
                 <div class="flex justify-between items-start">
                     <div class="flex items-center space-x-3">
-                        <div class="category-meat w-12 h-12 rounded-lg flex items-center justify-center">
+                        <div class="category-meat w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
                             <i class="bi bi-egg-fried text-white text-xl"></i>
                         </div>
                         <div>
                             <h3 class="font-medium">Chicken Breast</h3>
-                            <p class="text-sm text-gray-500">500g • Expired 2 days ago</p>
+                            <p class="text-sm text-gray-500">500 g • Expired 2 days ago</p>
                         </div>
                     </div>
                     <div class="flex space-x-2">
-                        <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium">
+                        <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium" data-action="toast" data-text="Discarded (mock)">
                             Discard
                         </button>
-                        <button class="p-2 rounded-full hover:bg-gray-100">
-                            <i class="bi bi-three-dots-vertical text-gray-400"></i>
+                        <button class="icon-btn" aria-label="More actions for Chicken Breast" data-action="toast" data-text="More actions (mock)">
+                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -497,7 +695,7 @@
         </div>
     </section>
 
-    <!-- Settings Section -->
+    <!-- Settings -->
     <section id="settings" class="p-5 lg:p-8 hidden">
         <h2 class="text-2xl font-bold mb-6">Settings</h2>
 
@@ -510,8 +708,8 @@
                             <p class="font-medium">John Doe</p>
                             <p class="text-sm text-gray-500">john@example.com</p>
                         </div>
-                        <button class="p-2 rounded-full hover:bg-gray-100">
-                            <i class="bi bi-pencil-square"></i>
+                        <button class="icon-btn" aria-label="Edit account" data-action="toast" data-text="Edit account (mock)">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
                     </div>
 
@@ -520,8 +718,8 @@
                             <p class="font-medium">Family Plan</p>
                             <p class="text-sm text-gray-500">4 members</p>
                         </div>
-                        <button class="p-2 rounded-full hover:bg-gray-100">
-                            <i class="bi bi-gear-fill"></i>
+                        <button class="icon-btn" aria-label="Manage plan" data-action="toast" data-text="Manage plan (mock)">
+                            <i class="bi bi-gear-fill" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -533,11 +731,12 @@
                     <div class="flex justify-between items-center">
                         <div>
                             <p class="font-medium">Expiration Alerts</p>
-                            <p class="text-sm text-gray-500">3 days before expiry</p>
+                            <p class="text-sm text-gray-500"><span id="alert-days-text">3</span> days before expiry</p>
                         </div>
-                        <div class="relative inline-block w-12 mr-2 align-middle select-none">
-                            <input type="checkbox" id="toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" />
-                            <label for="toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                        <div class="flex items-center gap-2">
+                            <label for="alert-days" class="sr-only">Alert days</label>
+                            <input id="alert-days" type="number" min="0" max="30" class="input w-20" value="3" />
+                            <button class="secondary-btn" data-action="toast" data-text="Advanced preferences (mock)">Advanced</button>
                         </div>
                     </div>
 
@@ -545,9 +744,9 @@
                         <div>
                             <p class="font-medium">Dark Mode</p>
                         </div>
-                        <div class="relative inline-block w-12 mr-2 align-middle select-none">
-                            <input type="checkbox" id="toggle-dark" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" />
-                            <label for="toggle-dark" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                        <div class="toggle">
+                            <input type="checkbox" id="toggle-dark" class="toggle-checkbox" />
+                            <label for="toggle-dark" class="toggle-label" aria-hidden="true"></label>
                         </div>
                     </div>
                 </div>
@@ -560,99 +759,244 @@
                         <div>
                             <p class="font-medium">Help Center</p>
                         </div>
-                        <i class="bi bi-chevron-right text-gray-400"></i>
+                        <button class="icon-btn" aria-label="Help Center" data-action="toast" data-text="Open Help Center (mock)">
+                            <i class="bi bi-chevron-right text-gray-400" aria-hidden="true"></i>
+                        </button>
                     </div>
 
                     <div class="flex justify-between items-center">
                         <div>
                             <p class="font-medium">Contact Support</p>
                         </div>
-                        <i class="bi bi-chevron-right text-gray-400"></i>
+                        <button class="icon-btn" aria-label="Contact Support" data-action="toast" data-text="Contact Support (mock)">
+                            <i class="bi bi-chevron-right text-gray-400" aria-hidden="true"></i>
+                        </button>
                     </div>
 
                     <div class="flex justify-between items-center">
                         <div>
                             <p class="font-medium">About PantryPal</p>
-                            <p class="text-sm text-gray-500">Version 2.4.1</p>
+                            <p class="text-sm text-gray-500">Version 1.0</p>
                         </div>
-                        <i class="bi bi-chevron-right text-gray-400"></i>
+                        <button class="icon-btn" aria-label="About PantryPal" data-action="toast" data-text="About PantryPal (mock)">
+                            <i class="bi bi-chevron-right text-gray-400" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </div>
             </div>
 
-            <button class="w-full py-3 bg-gray-100 text-red-600 rounded-lg font-medium">
+            <button class="danger-outline-btn w-full" data-action="toast" data-text="Signed out (mock)">
                 Sign Out
+            </button>
+        </div>
+    </section>
+
+    <!-- Profile (added for mobile nav) -->
+    <section id="profile" class="p-5 lg:p-8 hidden">
+        <h2 class="text-2xl font-bold mb-6">Profile</h2>
+        <div class="bg-white p-5 rounded-xl shadow-sm">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center">
+                    <i class="bi bi-person text-indigo-600"></i>
+                </div>
+                <div>
+                    <p class="font-medium">John Doe</p>
+                    <p class="text-sm text-gray-500">john@example.com</p>
+                </div>
+            </div>
+            <button class="primary-btn" data-action="toast" data-text="Edit profile (mock)">
+                <i class="bi bi-pencil-square"></i><span>Edit profile</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Plan (added for mobile nav) -->
+    <section id="plan" class="p-5 lg:p-8 hidden">
+        <h2 class="text-2xl font-bold mb-6">Plan</h2>
+        <div class="bg-white p-5 rounded-xl shadow-sm">
+            <p class="font-medium mb-2">Family Plan</p>
+            <p class="text-sm text-gray-500 mb-4">4 members, shared pantry and shopping lists</p>
+            <button class="secondary-btn" data-action="toast" data-text="Manage plan (mock)">
+                <i class="bi bi-gear-fill"></i><span>Manage plan</span>
             </button>
         </div>
     </section>
 </main>
 
-<!-- Floating Action Button -->
-<button onclick="document.getElementById('add-modal').classList.remove('hidden')"
-        class="fixed right-6 bottom-24 lg:bottom-6 w-14 h-14 rounded-full bg-indigo-600 shadow-lg flex items-center justify-center text-white z-40">
-    <i class="bi bi-plus-lg text-xl"></i>
+<!-- Floating Action Button (Pantry quick-add) -->
+<button class="fab" aria-label="Add new item" data-action="open-modal" data-target="#add-item-modal">
+    <i class="bi bi-plus-lg text-xl" aria-hidden="true"></i>
 </button>
 
-<!-- Scripts -->
+<!-- Scripts: mockup behaviors -->
 <script>
-    // Simple tab switching for demo
-    document.querySelectorAll('nav a').forEach(link => {
-        link.addEventListener('click', function (e) {
-            e.preventDefault();
-            const target = this.getAttribute('href');
+    (function () {
+        // ===== Tab switching: use data-route to avoid Blazor routing =====
+        const routes = ["#pantry","#shopping","#recipes","#expiring","#settings","#profile","#plan"];
 
-            // Hide all sections
-            document.querySelectorAll('main > section').forEach(section => {
-                section.classList.add('hidden');
+        function showSection(route) {
+            routes.forEach(r => {
+                const el = document.querySelector(r);
+                if (el) el.classList.add('hidden');
             });
-
-            // Show target section
-            const targetEl = document.querySelector(target);
+            const targetEl = document.querySelector(route);
             if (targetEl) {
                 targetEl.classList.remove('hidden');
+                targetEl.setAttribute('tabindex', '-1');
+                targetEl.focus();
             }
+        }
 
-            // Update active nav item
-            document.querySelectorAll('nav a').forEach(navLink => {
-                if (navLink === this) {
-                    navLink.classList.remove('text-gray-500');
-                    navLink.classList.add('text-indigo-600');
-                } else {
-                    navLink.classList.remove('text-indigo-600');
-                    navLink.classList.add('text-gray-500');
-                }
+        function setActive(link) {
+            document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => btn.classList.remove('active'));
+            link.classList.add('active');
+        }
+
+        document.querySelectorAll('[data-route]').forEach(link => {
+          link.addEventListener('click', e => {
+            e.preventDefault();
+            const route = link.getAttribute('data-route');
+
+            // hide all sections
+            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.querySelector(route);
+            if (target) target.classList.remove('hidden');
+
+            // clear active from all nav buttons
+            document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => btn.classList.remove('active'));
+
+            // set active on the clicked one
+            link.classList.add('active');
+          });
+        });
+
+        // Initial state
+        showSection('#pantry');
+
+        // ===== Chips (category filter visual-only) =====
+        document.querySelectorAll('[data-action="chip"]').forEach(chip => {
+            chip.addEventListener('click', function () {
+                document.querySelectorAll('[data-action="chip"]').forEach(c => c.classList.remove('chip-active'));
+                this.classList.add('chip-active');
             });
         });
-    });
 
-    // Toggle checkboxes in shopping list
-    document.querySelectorAll('#shopping button').forEach(button => {
-        if (button.querySelector('i')) {
+        // ===== Toggle check (visual-only) =====
+        document.querySelectorAll('[data-action="check"]').forEach(button => {
             button.addEventListener('click', function () {
                 const icon = this.querySelector('i');
-                if (icon.classList.contains('hidden')) {
-                    this.classList.add('bg-indigo-600', 'border-indigo-600');
-                    icon.classList.remove('hidden');
-                } else {
-                    this.classList.remove('bg-indigo-600', 'border-indigo-600');
+                const isChecked = !icon.classList.contains('hidden');
+                if (isChecked) {
                     icon.classList.add('hidden');
+                    this.setAttribute('aria-pressed', 'false');
+                    this.classList.remove('bg-indigo-600', 'border-indigo-600');
+                } else {
+                    icon.classList.remove('hidden');
+                    this.setAttribute('aria-pressed', 'true');
+                    this.classList.add('bg-indigo-600', 'border-indigo-600');
                 }
             });
-        }
-    });
-
-    // Preferences toggles: switch label background color
-    const toggleSwitches = document.querySelectorAll('.toggle-checkbox');
-    toggleSwitches.forEach(toggle => {
-        toggle.addEventListener('change', function() {
-            const label = this.nextElementSibling;
-            if (this.checked) {
-                label.classList.remove('bg-gray-300');
-                label.classList.add('bg-indigo-600');
-            } else {
-                label.classList.remove('bg-indigo-600');
-                label.classList.add('bg-gray-300');
-            }
         });
-    });
+
+        // ===== Toggle switches (preferences) =====
+        document.querySelectorAll('.toggle-checkbox').forEach(toggle => {
+            toggle.addEventListener('change', function () {
+                const label = this.nextElementSibling;
+                if (this.checked) {
+                    label.classList.add('bg-indigo-600');
+                } else {
+                    label.classList.remove('bg-indigo-600');
+                }
+            });
+        });
+
+        // ===== Update alert-days text live =====
+        const alertDaysInput = document.getElementById('alert-days');
+        const alertDaysText = document.getElementById('alert-days-text');
+        if (alertDaysInput && alertDaysText) {
+            alertDaysInput.addEventListener('input', function () {
+                alertDaysText.textContent = this.value || '0';
+            });
+        }
+
+        // ===== Toast helper =====
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toast-text');
+            if (!toast || !toastText) return;
+            toastText.textContent = text || 'Action complete.';
+            toast.classList.remove('hidden');
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+                toast.classList.add('hidden');
+            }, 1500);
+        }
+
+        // ===== Open/Close modals and set contextual data =====
+        document.querySelectorAll('[data-action="open-modal"]').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const targetSel = this.getAttribute('data-target');
+                const modal = document.querySelector(targetSel);
+                if (!modal) return;
+
+                // Context for edit-item
+                const itemName = this.getAttribute('data-item');
+                if (itemName && targetSel === '#edit-item-modal') {
+                    const span = modal.querySelector('#edit-item-name');
+                    if (span) span.textContent = itemName;
+                }
+
+                // Context for recipes
+                const recipeName = this.getAttribute('data-recipe');
+                if (recipeName && targetSel === '#recipe-modal') {
+                    const title = modal.querySelector('#recipe-modal-title');
+                    const desc = modal.querySelector('#recipe-desc');
+                    const meta = modal.querySelector('#recipe-meta');
+                    const ing = modal.querySelector('#recipe-ingredients');
+                    if (title) title.textContent = recipeName;
+                    if (desc && meta && ing) {
+                        if (recipeName === 'Apple Cinnamon Oatmeal') {
+                            desc.textContent = 'Warm oatmeal with apples and milk.';
+                            meta.textContent = 'Cook time: 25 mins • Servings: 1';
+                            ing.innerHTML = `
+                                <li>Apples — 2 pcs</li>
+                                <li>Milk — 0.5 L</li>
+                            `;
+                        } else if (recipeName === 'Chicken Stir Fry') {
+                            desc.textContent = 'Quick stir fry with chicken and carrots.';
+                            meta.textContent = 'Cook time: 40 mins • Servings: 1';
+                            ing.innerHTML = `
+                                <li>Chicken Breast — 250 g</li>
+                                <li>Carrots — 100 g</li>
+                            `;
+                        } else {
+                            desc.textContent = 'Recipe details unavailable (mock).';
+                            meta.textContent = 'Cook time: — mins • Servings: 1';
+                            ing.innerHTML = `<li>Ingredient — qty unit</li>`;
+                        }
+                    }
+                }
+
+                modal.classList.remove('hidden');
+            });
+        });
+
+        document.querySelectorAll('[data-action="close-modal"]').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const targetSel = this.getAttribute('data-target');
+                const modal = document.querySelector(targetSel);
+                if (!modal) return;
+                modal.classList.add('hidden');
+            });
+        });
+
+        // ===== Generic toast actions =====
+        document.querySelectorAll('[data-action="toast"]').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const text = this.getAttribute('data-text') || 'Action complete (mock).';
+                showToast(text);
+            });
+        });
+    })();
 </script>

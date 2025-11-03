@@ -1,86 +1,713 @@
-/* When using Blazor sidebar (250px wide), shift the mockup content */
+/* ===== Layout ===== */
+.desktop-sidebar {
+    display: none;
+}
+
 @media (min-width: 1024px) {
+    /* Show sidebar only on large screens */
     .desktop-sidebar {
         position: fixed;
         top: 0;
-        left: 0px; /* same width as NavMenu */
+        left: 0;
         width: 250px;
         height: 100vh;
+        display: block;
+        background-color: #ffffff;
     }
 
     .desktop-content {
-        margin-left: 250px; /* pushes main content beside sidebar */
+        margin-left: 250px;
     }
 }
 
-/* ========================= */
-/* Bootstrap Icon Sizing */
-/* ========================= */
+/* Safe area padding for mobile bottom nav */
+.thumb-zone {
+    padding-bottom: env(safe-area-inset-bottom);
+}
 
-/* Default icon size = Tailwind text-xl (~20px) */
+/* ===== Toast ===== */
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 90px;
+    transform: translateX(-50%);
+    background: rgba(17, 24, 39, 0.95);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    z-index: 60; /* above bottom nav (z-50) */
+    opacity: 0;
+    transition: opacity 0.2s ease-in-out;
+}
+
+    .toast.show {
+        opacity: 1;
+    }
+
+.hidden {
+    display: none !important;
+}
+
+/* ===== Navigation ===== */
+.nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    background: transparent;
+    color: #374151;
+    transition: background-color 0.2s ease-in-out;
+    text-decoration: none;
+}
+
+    .nav-btn:hover {
+        background-color: #f3f4f6;
+    }
+
+    .nav-btn.active {
+        background-color: #EEF2FF;
+        color: #4338CA;
+        font-weight: 600;
+    }
+
+.mobile-nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #6B7280;
+    background: transparent;
+    text-decoration: none;
+    transition: color .2s;
+}
+
+    .mobile-nav-btn.active {
+        color: #4F46E5;
+    }
+
+/* Mobile profile pill */
+.mobile-bottom-nav .profile-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 9999px;
+    background-color: #EEF2FF;
+    color: #4338CA;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+/* ===== Icons ===== */
 .bi {
     font-size: 1.25rem;
     line-height: 1;
     display: inline-block;
 }
 
-/* Bigger icons inside buttons (e.g. FAB, modal close) */
 button .bi {
     font-size: 1.5rem;
 }
 
-/* Sidebar icons */
 .desktop-sidebar .bi {
     font-size: 1.25rem;
     margin-right: 0.25rem;
 }
 
-/* Muted/gray icons */
-.text-gray-400 .bi {
-    color: #9ca3af; /* Tailwind gray-400 */
-}
-
-/* ========================= */
-/* PantryPal mockup utility classes */
-/* ========================= */
-
-/* Category badges */
+/* ===== Category colors ===== */
 .category-produce {
     background-color: #84CC16;
 }
-/* Tailwind green-500-ish */
+
 .category-dairy {
     background-color: #38BDF8;
 }
-/* Tailwind sky-400-ish */
+
 .category-meat {
     background-color: #F87171;
 }
-/* Tailwind red-400-ish */
+
 .category-pantry {
     background-color: #FBBF24;
 }
-/* Tailwind amber-400-ish */
+
 .category-frozen {
     background-color: #60A5FA;
 }
-/* Tailwind blue-400-ish */
 
-/* Expiry state left borders */
+/* ===== Expiry borders ===== */
 .expiry-fresh {
     border-left: 4px solid #10B981;
 }
-/* emerald-500 */
+
 .expiry-soon {
     border-left: 4px solid #F59E0B;
 }
-/* amber-500 */
+
 .expiry-expired {
     border-left: 4px solid #EF4444;
 }
-/* red-500 */
 
-/* Mobile nav safe-area padding */
-.thumb-zone {
-    padding-bottom: env(safe-area-inset-bottom);
+/* ===== Chips ===== */
+.chip {
+    padding: 8px 16px;
+    border-radius: 9999px;
+    background-color: #F3F4F6;
+    color: #111827;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+}
+
+.chip-active {
+    background-color: #4F46E5;
+    color: #fff;
+}
+
+/* ===== Buttons ===== */
+.icon-btn {
+    padding: 8px;
+    border-radius: 9999px;
+    background-color: #F3F4F6;
+    color: #374151;
+    border: none;
+    cursor: pointer;
+}
+
+    .icon-btn:hover {
+        background-color: #E5E7EB;
+    }
+
+.primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background-color: #4F46E5;
+    color: white;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+}
+
+.secondary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background-color: #E5E7EB;
+    color: #111827;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+}
+
+.danger-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background-color: #FEE2E2;
+    color: #991B1B;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+}
+
+.danger-outline-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background-color: #F3F4F6;
+    color: #DC2626;
+    font-weight: 600;
+    border: 1px solid #FCA5A5;
+    cursor: pointer;
+}
+
+.link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #4F46E5;
+    font-weight: 500;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+}
+
+/* ===== Toggle styles ===== */
+.toggle {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+}
+
+.toggle-checkbox {
+    position: absolute;
+    opacity: 0;
+}
+
+.toggle-label {
+    display: block;
+    overflow: hidden;
+    cursor: pointer;
+    border-radius: 9999px;
+    height: 24px;
+    background-color: #D1D5DB;
+    transition: background-color 0.3s ease-in-out;
+    position: relative;
+}
+
+    .toggle-label::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 20px;
+        height: 20px;
+        background: white;
+        border-radius: 9999px;
+        transition: transform 0.3s ease-in-out;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+    }
+
+.toggle-checkbox:checked + .toggle-label {
+    background-color: #4F46E5;
+}
+
+    .toggle-checkbox:checked + .toggle-label::after {
+        transform: translateX(24px);
+    }
+
+/* ===== Form ===== */
+.form-field {
+    margin-bottom: 12px;
+}
+
+.label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+}
+
+.input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    color: #111827;
+    background: #fff;
+}
+
+/* ===== Tag ===== */
+.tag {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 0.75rem;
+    background: #F3F4F6;
+    border-radius: 9999px;
+    color: #374151;
+    margin-left: 8px;
+}
+
+/* ===== Check circle (visual only) ===== */
+.check-circle {
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    border: 2px solid #D1D5DB;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    color: white;
+    cursor: pointer;
+}
+
+button[aria-pressed="true"] .bi-check-lg {
+    display: inline-block !important;
+}
+
+/* ===== Modal ===== */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 55; /* above content, below toast */
+    display: none; /* hidden by default */
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+    .modal-backdrop:not(.hidden) {
+        display: flex;
+    }
+
+.modal-card {
+    background: white;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    padding: 16px;
+    position: sticky;
+    top: 0;
+    background: white;
+}
+
+.modal-body {
+    padding: 16px;
+}
+
+.photo-btn {
+    width: 96px;
+    height: 96px;
+    border-radius: 16px;
+    background: #F3F4F6;
+    color: #9CA3AF;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    cursor: pointer;
+}
+
+/* ===== Floating Action Button ===== */
+.fab {
+    position: fixed;
+    right: 1.5rem;
+    bottom: 6rem;
+    width: 56px;
+    height: 56px;
+    border-radius: 9999px;
+    background-color: #4F46E5;
+    color: white;
+    box-shadow: 0 8px 24px rgba(79,70,229,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 52; /* above content, below toast */
+    border: none;
+    cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+    .fab {
+        bottom: 1.5rem;
+    }
+}
+
+/* ===== Utility classes ===== */
+.text-xs {
+    font-size: 0.75rem;
+}
+
+.text-sm {
+    font-size: 0.875rem;
+}
+
+.text-lg {
+    font-size: 1.125rem;
+}
+
+.text-xl {
+    font-size: 1.25rem;
+}
+
+.text-2xl {
+    font-size: 1.5rem;
+}
+
+.font-bold {
+    font-weight: 700;
+}
+
+.font-medium {
+    font-weight: 500;
+}
+
+.shadow-sm {
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.shadow-lg {
+    box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+}
+
+.rounded {
+    border-radius: 0.25rem;
+}
+
+.rounded-lg {
+    border-radius: 0.5rem;
+}
+
+.rounded-xl {
+    border-radius: 0.75rem;
+}
+
+.rounded-full {
+    border-radius: 9999px;
+}
+
+.bg-white {
+    background-color: #ffffff;
+}
+
+.bg-gray-100 {
+    background-color: #f3f4f6;
+}
+
+.bg-gray-200 {
+    background-color: #e5e7eb;
+}
+
+.bg-gray-300 {
+    background-color: #d1d5db;
+}
+
+.bg-indigo-100 {
+    background-color: #e0e7ff;
+}
+
+.bg-indigo-600 {
+    background-color: #4F46E5;
+}
+
+.bg-amber-100 {
+    background-color: #fef3c7;
+}
+
+.bg-red-100 {
+    background-color: #fee2e2;
+}
+
+.text-gray-400 {
+    color: #9ca3af;
+}
+
+.text-gray-500 {
+    color: #6b7280;
+}
+
+.text-gray-600 {
+    color: #4b5563;
+}
+
+.text-gray-700 {
+    color: #374151;
+}
+
+.text-indigo-600 {
+    color: #4F46E5;
+}
+
+.text-amber-500 {
+    color: #f59e0b;
+}
+
+.text-amber-800 {
+    color: #92400e;
+}
+
+.text-red-800 {
+    color: #991b1b;
+}
+
+.flex {
+    display: flex;
+}
+
+.items-center {
+    align-items: center;
+}
+
+.items-start {
+    align-items: flex-start;
+}
+
+.justify-center {
+    justify-content: center;
+}
+
+.justify-between {
+    justify-content: space-between;
+}
+
+.justify-evenly {
+    justify-content: space-evenly;
+}
+
+.space-x-2 > * + * {
+    margin-left: 0.5rem;
+}
+
+.space-x-3 > * + * {
+    margin-left: 0.75rem;
+}
+
+.space-y-2 > * + * {
+    margin-top: 0.5rem;
+}
+
+.space-y-3 > * + * {
+    margin-top: 0.75rem;
+}
+
+.space-y-4 > * + * {
+    margin-top: 1rem;
+}
+
+.space-y-6 > * + * {
+    margin-top: 1.5rem;
+}
+
+.gap-2 {
+    gap: 0.5rem;
+}
+
+.gap-3 {
+    gap: 0.75rem;
+}
+
+.gap-4 {
+    gap: 1rem;
+}
+
+.w-full {
+    width: 100%;
+}
+
+.w-10 {
+    width: 2.5rem;
+}
+
+.h-10 {
+    height: 2.5rem;
+}
+
+.w-12 {
+    width: 3rem;
+}
+
+.h-12 {
+    height: 3rem;
+}
+
+.h-40 {
+    height: 10rem;
+}
+
+.p-2 {
+    padding: 0.5rem;
+}
+
+.p-3 {
+    padding: 0.75rem;
+}
+
+.p-4 {
+    padding: 1rem;
+}
+
+.p-5 {
+    padding: 1.25rem;
+}
+
+.p-6 {
+    padding: 1.5rem;
+}
+
+.p-8 {
+    padding: 2rem;
+}
+
+.pb-20 {
+    padding-bottom: 5rem;
+}
+
+.mt-1 {
+    margin-top: 0.25rem;
+}
+
+.mt-2 {
+    margin-top: 0.5rem;
+}
+
+.mt-3 {
+    margin-top: 0.75rem;
+}
+
+.mt-6 {
+    margin-top: 1.5rem;
+}
+
+.mb-2 {
+    margin-bottom: 0.5rem;
+}
+
+.mb-3 {
+    margin-bottom: 0.75rem;
+}
+
+.mb-4 {
+    margin-bottom: 1rem;
+}
+
+.mb-6 {
+    margin-bottom: 1.5rem;
+}
+
+.grid {
+    display: grid;
+}
+
+.grid-cols-1 {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+.sm\:grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.gap-3 {
+    gap: 0.75rem;
+}
+
+.gap-4 {
+    gap: 1rem;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+    border-width: 0;
 }
