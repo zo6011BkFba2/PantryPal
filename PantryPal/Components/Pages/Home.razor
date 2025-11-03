@@ -1,7 +1,10 @@
-﻿@page "/"
+﻿<!-- Main Home Page for PantryPal Application -->
+@page "/"
 
+<!-- Inject Database Service -->
 @inject PantryPal.Services.DatabaseService? DbService
 
+<!-- C# Code for Running Database Test -->
 @code {
     private string message = "";
 

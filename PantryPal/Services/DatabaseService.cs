@@ -1,4 +1,7 @@
-﻿#if WINDOWS
+﻿// This file is part of PantryPal, a cross-platform application.
+// It provides database connectivity services specifically for Windows platforms.
+// On non-Windows platforms, it provides a stub implementation.
+#if WINDOWS
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using System;
