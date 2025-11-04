@@ -1,11 +1,15 @@
-﻿@page "/"
+﻿<!-- C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor -->
+@page "/"
 
-<!--
-Mockup-only Home page aligned to PantryPal requirements.
-Static content + simple client-side behaviors (no real data, storage, or backend).
-All buttons have mockup functionality: tab switching, toggle states, open/close modals, visual check states,
-and lightweight “toast” messages. Desktop sidebar navigation is fixed and mirrors mobile behavior.
--->
+<!-- Skip links for accessibility -->
+<nav class="skip-links" aria-label="Skip links">
+    <a href="#pantry" class="skip-link">Skip to pantry</a>
+    <a href="#shopping" class="skip-link">Skip to shopping list</a>
+    <a href="#recipes" class="skip-link">Skip to recipes</a>
+    <a href="#expiring" class="skip-link">Skip to expiring</a>
+    <a href="#settings" class="skip-link">Skip to settings</a>
+</nav>
+
 <!-- Desktop Sidebar -->
 <aside class="desktop-sidebar fixed h-full bg-white shadow-sm z-40" aria-label="Primary navigation">
     <div class="p-6">
@@ -14,6 +18,25 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
                 <i class="bi bi-box-seam text-indigo-600 text-xl"></i>
             </div>
             <h1 class="text-xl font-bold">PantryPal</h1>
+        </div>
+
+        <div class="space-y-3 mb-6">
+            <!-- Search (mock) -->
+            <label class="sr-only" for="global-search">Search pantry</label>
+            <div class="searchbar">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input id="global-search" type="text" class="search-input" placeholder="Search items, recipes" aria-label="Search" data-action="toast" data-text="Search (mock)" />
+            </div>
+
+            <!-- Login (mock) -->
+            <button class="secondary-btn w-full" data-action="open-modal" data-target="#login-modal" aria-label="Open login">
+                <i class="bi bi-person"></i><span>Login</span>
+            </button>
+
+            <!-- Database Test (mock) -->
+            <button class="secondary-btn w-full" data-action="toast" data-text="✅ Database test (mock): Connected!">
+                <i class="bi bi-plug"></i><span>Test Connection</span>
+            </button>
         </div>
 
         <nav class="space-y-2" role="navigation" aria-label="Desktop sections">
@@ -31,6 +54,12 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
             </a>
             <a href="javascript:void(0)" data-route="#settings" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Settings">
                 <i class="bi bi-gear-fill" aria-hidden="true"></i><span>Settings</span>
+            </a>
+            <a href="javascript:void(0)" data-route="#analytics" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Analytics">
+                <i class="bi bi-bar-chart-fill" aria-hidden="true"></i><span>Analytics</span>
+            </a>
+            <a href="javascript:void(0)" data-route="#stores" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Stores">
+                <i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>Stores</span>
             </a>
         </nav>
 
@@ -52,8 +81,8 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
 <nav class="mobile-bottom-nav lg:hidden fixed bottom-0 left-0 right-0 w-full bg-white shadow-lg rounded-t-2xl z-50 thumb-zone" role="navigation" aria-label="Mobile sections">
     <div class="flex justify-evenly py-3">
         <a href="javascript:void(0)" data-route="#pantry"
-            class="mobile-nav-btn active flex flex-col items-center"
-            aria-label="Pantry">
+           class="mobile-nav-btn active flex flex-col items-center"
+           aria-label="Pantry">
             <i class="bi bi-house-door-fill text-xl"></i>
             <span class="text-xs mt-1">Pantry</span>
         </a>
@@ -78,7 +107,7 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
 </div>
 
 <!-- Main Content -->
-<main class="desktop-content pb-20 lg:pb-0">
+<main class="desktop-content pb-20 lg:pb-0" id="main-content" tabindex="-1">
     <!-- Pantry Module -->
     <section id="pantry" class="p-5 lg:p-8">
         <div class="flex justify-between items-center mb-6">
@@ -93,19 +122,6 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
                 <button class="p-2 rounded-full bg-indigo-600 text-white" aria-label="Add item" data-action="open-modal" data-target="#add-item-modal">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i>
                 </button>
-            </div>
-        </div>
-
-        <!-- Household Sync Status -->
-        <div class="bg-white p-4 rounded-xl shadow-sm mb-6" role="status" aria-live="polite">
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center" aria-hidden="true">
-                    <i class="bi bi-arrow-repeat text-indigo-600 animate-spin"></i>
-                </div>
-                <div>
-                    <p class="font-medium">Syncing with household...</p>
-                    <p class="text-sm text-gray-500">Sarah is adding Milk</p>
-                </div>
             </div>
         </div>
 
@@ -135,24 +151,18 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
             </div>
         </div>
 
-        <!-- Pantry Items (consistent with SQL seed) -->
-        <div class="space-y-3">
+        <!-- Pantry Items (reformatted with picture header; icons removed) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Apples -->
-            <div class="bg-white p-4 rounded-xl shadow-sm expiry-fresh">
-                <div class="flex justify-between items-start">
-                    <div class="flex items-center space-x-3">
-                        <div class="category-produce w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
-                            <i class="bi bi-apple text-white text-xl"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-medium">Apples</h3>
-                            <p class="text-sm text-gray-500">5 pcs • Expires in 7 days</p>
-                            <p class="text-xs text-gray-400">Low-calorie, fiber-rich</p>
-                            <p class="text-xs text-gray-400">Suggestion: Farmers Market • $1.49/pc</p>
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button class="icon-btn" aria-label="Edit Apples" data-action="open-modal" data-target="#edit-item-modal" data-item="Apples">
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-fresh">
+                <div class="card-image bg-gray-200" aria-hidden="true"></div>
+                <div class="p-4">
+                    <h3 class="font-medium">Apples</h3>
+                    <p class="text-sm text-gray-500">5 pcs • Expires in 7 days</p>
+                    <p class="text-xs text-gray-400">Low-calorie, fiber-rich</p>
+                    <p class="text-xs text-gray-400">Suggestion: Farmers Market • $1.49/pc</p>
+                    <div class="flex gap-2 mt-3">
+                        <button class="icon-btn" aria-label="Edit Apples" data-action="open-modal" data-target="#edit-item-modal" data-item="Apples" data-nutrition="95 kcal • 0.5g protein • 25g carbs">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
                         <button class="icon-btn" aria-label="More actions for Apples" data-action="toast" data-text="More actions (mock)">
@@ -163,24 +173,18 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
             </div>
 
             <!-- Carrots -->
-            <div class="bg-white p-4 rounded-xl shadow-sm expiry-soon">
-                <div class="flex justify-between items-start">
-                    <div class="flex items-center space-x-3">
-                        <div class="category-produce w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
-                            <i class="bi bi-basket text-white text-xl"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-medium">Carrots</h3>
-                            <p class="text-sm text-gray-500">200 g • Expires in 2 days</p>
-                            <p class="text-xs text-gray-400">Vitamin A, fiber</p>
-                            <p class="text-xs text-gray-400">Suggestion: HEB • $0.99/200g</p>
-                        </div>
-                    </div>
-                    <div class="flex space-x-2">
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
+                <div class="card-image bg-gray-300" aria-hidden="true"></div>
+                <div class="p-4">
+                    <h3 class="font-medium">Carrots</h3>
+                    <p class="text-sm text-gray-500">200 g • Expires in 2 days</p>
+                    <p class="text-xs text-gray-400">Vitamin A, fiber</p>
+                    <p class="text-xs text-gray-400">Suggestion: HEB • $0.99/200g</p>
+                    <div class="flex gap-2 mt-3">
                         <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Chicken Stir Fry">
                             Use in recipe
                         </button>
-                        <button class="icon-btn" aria-label="Edit Carrots" data-action="open-modal" data-target="#edit-item-modal" data-item="Carrots">
+                        <button class="icon-btn" aria-label="Edit Carrots" data-action="open-modal" data-target="#edit-item-modal" data-item="Carrots" data-nutrition="82 kcal • 1.9g protein • 19g carbs (per 200g)">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
                         <button class="icon-btn" aria-label="More actions for Carrots" data-action="toast" data-text="More actions (mock)">
@@ -191,24 +195,18 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
             </div>
 
             <!-- Milk -->
-            <div class="bg-white p-4 rounded-xl shadow-sm expiry-soon">
-                <div class="flex justify-between items-start">
-                    <div class="flex items-center space-x-3">
-                        <div class="category-dairy w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
-                            <i class="bi bi-droplet text-white text-xl"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-medium">Milk</h3>
-                            <p class="text-sm text-gray-500">1 L • Expires tomorrow</p>
-                            <p class="text-xs text-gray-400">Protein, calcium</p>
-                            <p class="text-xs text-gray-400">Suggestion: HEB nearby • $2.99/L</p>
-                        </div>
-                    </div>
-                    <div class="flex space-x-2">
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
+                <div class="card-image bg-gray-200" aria-hidden="true"></div>
+                <div class="p-4">
+                    <h3 class="font-medium">Milk</h3>
+                    <p class="text-sm text-gray-500">1 L • Expires tomorrow</p>
+                    <p class="text-xs text-gray-400">Protein, calcium</p>
+                    <p class="text-xs text-gray-400">Suggestion: HEB nearby • $2.99/L</p>
+                    <div class="flex gap-2 mt-3">
                         <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Cinnamon Oatmeal">
                             Use in recipe
                         </button>
-                        <button class="icon-btn" aria-label="Edit Milk" data-action="open-modal" data-target="#edit-item-modal" data-item="Milk">
+                        <button class="icon-btn" aria-label="Edit Milk" data-action="open-modal" data-target="#edit-item-modal" data-item="Milk" data-nutrition="640 kcal • 32g protein • 48g fat • 48g carbs (per 1L whole)">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
                         <button class="icon-btn" aria-label="More actions for Milk" data-action="toast" data-text="More actions (mock)">
@@ -219,24 +217,18 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
             </div>
 
             <!-- Chicken Breast -->
-            <div class="bg-white p-4 rounded-xl shadow-sm expiry-expired">
-                <div class="flex justify-between items-start">
-                    <div class="flex items-center space-x-3">
-                        <div class="category-meat w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
-                            <i class="bi bi-egg-fried text-white text-xl"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-medium">Chicken Breast</h3>
-                            <p class="text-sm text-gray-500">500 g • Expired 2 days ago</p>
-                            <p class="text-xs text-gray-400">High-protein, low-fat</p>
-                            <p class="text-xs text-gray-400">Suggestion: Costco • $2.99/lb</p>
-                        </div>
-                    </div>
-                    <div class="flex space-x-2">
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-expired">
+                <div class="card-image bg-gray-300" aria-hidden="true"></div>
+                <div class="p-4">
+                    <h3 class="font-medium">Chicken Breast</h3>
+                    <p class="text-sm text-gray-500">500 g • Expired 2 days ago</p>
+                    <p class="text-xs text-gray-400">High-protein, low-fat</p>
+                    <p class="text-xs text-gray-400">Suggestion: Costco • $2.99/lb</p>
+                    <div class="flex gap-2 mt-3">
                         <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium" data-action="toast" data-text="Discarded (mock)">
                             Discard
                         </button>
-                        <button class="icon-btn" aria-label="Edit Chicken Breast" data-action="open-modal" data-target="#edit-item-modal" data-item="Chicken Breast">
+                        <button class="icon-btn" aria-label="Edit Chicken Breast" data-action="open-modal" data-target="#edit-item-modal" data-item="Chicken Breast" data-nutrition="825 kcal • 155g protein • 19g fat (per 500g raw)">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
                         <button class="icon-btn" aria-label="More actions for Chicken Breast" data-action="toast" data-text="More actions (mock)">
@@ -322,7 +314,7 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
         </div>
     </div>
 
-    <!-- Edit Item Modal (mockup) -->
+    <!-- Edit Item Modal (mockup) + Nutritional Insights (mock) -->
     <div id="edit-item-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-item-title">
         <div class="modal-card" role="document">
             <div class="modal-header">
@@ -334,6 +326,15 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
 
             <div class="modal-body">
                 <p class="text-sm text-gray-600 mb-3"><strong>Item:</strong> <span id="edit-item-name">Selected</span></p>
+
+                <!-- Nutritional Insights (mock) -->
+                <div class="insights-box" aria-live="polite">
+                    <div class="flex items-center gap-2">
+                        <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
+                        <p class="text-sm font-medium">Nutritional insights</p>
+                    </div>
+                    <p id="insights-text" class="text-xs text-gray-600 mt-1">—</p>
+                </div>
 
                 <div class="form-field">
                     <label class="label" for="edit-name">Item Name</label>
@@ -394,6 +395,9 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
             <div class="flex items-center gap-2">
                 <button class="p-2 rounded-full bg-gray-100" aria-label="Add shopping item" data-action="open-modal" data-target="#add-shopping-modal">
                     <i class="bi bi-plus-lg text-xl" aria-hidden="true"></i>
+                </button>
+                <button class="p-2 rounded-full bg-gray-100" aria-label="Generate from low stock" data-action="toast" data-text="Smart list generated (mock)">
+                    <i class="bi bi-magic text-xl" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -544,14 +548,39 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
             <div class="text-sm text-gray-500">Prioritizing items nearing expiration</div>
         </div>
 
+        <!-- AI prompter to regenerate recipe list -->
+        <div class="bg-white p-4 rounded-xl shadow-sm mb-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:gap-3">
+                <label for="recipe-prompt" class="sr-only">AI recipe prompt</label>
+                <input id="recipe-prompt" type="text" class="input flex-1" placeholder="Describe what you want (e.g., quick dinners using expiring items)">
+                <div class="flex gap-2 mt-3 sm:mt-0">
+                    <button class="secondary-btn" data-action="toast" data-text="Regenerated using all pantry (mock)">Regenerate from all pantry</button>
+                    <button class="primary-btn" data-action="toast" data-text="Regenerated using expiring items (mock)">Regenerate from expiring</button>
+                </div>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">Mock AI prompter: no real generation. Buttons will refresh suggestions (mock).</p>
+        </div>
+
+        <!-- Favorites filter (mock) -->
+        <div class="flex items-center gap-2 mb-4">
+            <label class="toggle">
+                <input type="checkbox" id="favorites-only" class="toggle-checkbox" />
+                <span class="toggle-label" aria-hidden="true"></span>
+            </label>
+            <span class="text-sm">Show favorites only</span>
+        </div>
+
         <div class="grid grid-cols-1 gap-4">
             <!-- Apple Cinnamon Oatmeal -->
             <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                <div class="h-40 bg-gray-200 relative" aria-hidden="true">
-                    <div class="absolute top-3 left-3 px-2 py-1 rounded-full bg-white text-xs font-medium flex items-center">
+                <div class="card-image bg-gray-200 relative" aria-hidden="true">
+                    <div class="badge-time">
                         <i class="bi bi-clock text-amber-500 mr-1" aria-hidden="true"></i>
                         <span>25 mins</span>
                     </div>
+                    <button class="favorite-btn" data-action="toast" data-text="Added to favorites (mock)" aria-label="Favorite Apple Cinnamon Oatmeal">
+                        <i class="bi bi-heart"></i>
+                    </button>
                 </div>
                 <div class="p-4">
                     <h3 class="font-bold text-lg mb-2">Apple Cinnamon Oatmeal</h3>
@@ -570,11 +599,14 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
 
             <!-- Chicken Stir Fry -->
             <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                <div class="h-40 bg-gray-300 relative" aria-hidden="true">
-                    <div class="absolute top-3 left-3 px-2 py-1 rounded-full bg-white text-xs font-medium flex items-center">
+                <div class="card-image bg-gray-300 relative" aria-hidden="true">
+                    <div class="badge-time">
                         <i class="bi bi-clock text-amber-500 mr-1" aria-hidden="true"></i>
                         <span>40 mins</span>
                     </div>
+                    <button class="favorite-btn" data-action="toast" data-text="Added to favorites (mock)" aria-label="Favorite Chicken Stir Fry">
+                        <i class="bi bi-heart"></i>
+                    </button>
                 </div>
                 <div class="p-4">
                     <h3 class="font-bold text-lg mb-2">Chicken Stir Fry</h3>
@@ -611,6 +643,10 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
                     <li>Ingredient — qty unit</li>
                 </ul>
 
+                <!-- Nutritional section (mock) -->
+                <h4 class="font-medium mb-2">Nutritional insights</h4>
+                <p class="text-xs text-gray-600 mb-4" id="recipe-nutrition">—</p>
+
                 <div class="flex gap-2">
                     <button class="primary-btn flex-1" aria-label="Start cooking" data-action="toast" data-text="Cooking started (mock)">Cook Now</button>
                     <button class="secondary-btn flex-1" aria-label="Save recipe" data-action="toast" data-text="Recipe saved (mock)">Save</button>
@@ -626,19 +662,14 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
             <div class="text-sm text-gray-500">2 item(s) expiring soon • 1 expired</div>
         </div>
 
-        <div class="space-y-3">
-            <div class="bg-white p-4 rounded-xl shadow-sm expiry-soon">
-                <div class="flex justify-between items-start">
-                    <div class="flex items-center space-x-3">
-                        <div class="category-produce w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
-                            <i class="bi bi-basket text-white text-xl"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-medium">Carrots</h3>
-                            <p class="text-sm text-gray-500">200 g • Expires in 2 days</p>
-                        </div>
-                    </div>
-                    <div class="flex space-x-2">
+        <!-- Expiring items (reformatted with picture header; icons removed) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
+                <div class="card-image bg-gray-300" aria-hidden="true"></div>
+                <div class="p-4">
+                    <h3 class="font-medium">Carrots</h3>
+                    <p class="text-sm text-gray-500">200 g • Expires in 2 days</p>
+                    <div class="flex gap-2 mt-3">
                         <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Chicken Stir Fry">
                             Use in recipe
                         </button>
@@ -649,18 +680,12 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
                 </div>
             </div>
 
-            <div class="bg-white p-4 rounded-xl shadow-sm expiry-soon">
-                <div class="flex justify-between items-start">
-                    <div class="flex items-center space-x-3">
-                        <div class="category-dairy w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
-                            <i class="bi bi-droplet text-white text-xl"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-medium">Milk</h3>
-                            <p class="text-sm text-gray-500">1 L • Expires tomorrow</p>
-                        </div>
-                    </div>
-                    <div class="flex space-x-2">
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
+                <div class="card-image bg-gray-200" aria-hidden="true"></div>
+                <div class="p-4">
+                    <h3 class="font-medium">Milk</h3>
+                    <p class="text-sm text-gray-500">1 L • Expires tomorrow</p>
+                    <div class="flex gap-2 mt-3">
                         <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Cinnamon Oatmeal">
                             Use in recipe
                         </button>
@@ -671,18 +696,12 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
                 </div>
             </div>
 
-            <div class="bg-white p-4 rounded-xl shadow-sm expiry-expired">
-                <div class="flex justify-between items-start">
-                    <div class="flex items-center space-x-3">
-                        <div class="category-meat w-12 h-12 rounded-lg flex items-center justify-center" aria-hidden="true">
-                            <i class="bi bi-egg-fried text-white text-xl"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-medium">Chicken Breast</h3>
-                            <p class="text-sm text-gray-500">500 g • Expired 2 days ago</p>
-                        </div>
-                    </div>
-                    <div class="flex space-x-2">
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-expired">
+                <div class="card-image bg-gray-300" aria-hidden="true"></div>
+                <div class="p-4">
+                    <h3 class="font-medium">Chicken Breast</h3>
+                    <p class="text-sm text-gray-500">500 g • Expired 2 days ago</p>
+                    <div class="flex gap-2 mt-3">
                         <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium" data-action="toast" data-text="Discarded (mock)">
                             Discard
                         </button>
@@ -736,7 +755,7 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
                         <div class="flex items-center gap-2">
                             <label for="alert-days" class="sr-only">Alert days</label>
                             <input id="alert-days" type="number" min="0" max="30" class="input w-20" value="3" />
-                            <button class="secondary-btn" data-action="toast" data-text="Advanced preferences (mock)">Advanced</button>
+                            <button class="secondary-btn" data-action="open-modal" data-target="#notification-modal">Advanced</button>
                         </div>
                     </div>
 
@@ -752,42 +771,123 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
                 </div>
             </div>
 
+            <!-- Admin Settings (mockup, unhidden) -->
             <div class="bg-white p-5 rounded-xl shadow-sm">
-                <h3 class="font-medium mb-4">Help & Support</h3>
+                <h3 class="font-medium mb-4">Admin Settings</h3>
                 <div class="space-y-4">
                     <div class="flex justify-between items-center">
                         <div>
-                            <p class="font-medium">Help Center</p>
+                            <p class="font-medium">Manage Users</p>
+                            <p class="text-sm text-gray-500">Add, suspend, or remove accounts</p>
                         </div>
-                        <button class="icon-btn" aria-label="Help Center" data-action="toast" data-text="Open Help Center (mock)">
-                            <i class="bi bi-chevron-right text-gray-400" aria-hidden="true"></i>
+                        <button class="icon-btn" aria-label="Manage users" data-action="toast" data-text="Manage users (mock)">
+                            <i class="bi bi-people" aria-hidden="true"></i>
                         </button>
                     </div>
 
                     <div class="flex justify-between items-center">
                         <div>
-                            <p class="font-medium">Contact Support</p>
+                            <p class="font-medium">System Configuration</p>
+                            <p class="text-sm text-gray-500">Adjust global settings for PantryPal</p>
                         </div>
-                        <button class="icon-btn" aria-label="Contact Support" data-action="toast" data-text="Contact Support (mock)">
-                            <i class="bi bi-chevron-right text-gray-400" aria-hidden="true"></i>
+                        <button class="icon-btn" aria-label="System configuration" data-action="toast" data-text="System configuration (mock)">
+                            <i class="bi bi-sliders" aria-hidden="true"></i>
                         </button>
                     </div>
 
                     <div class="flex justify-between items-center">
                         <div>
-                            <p class="font-medium">About PantryPal</p>
-                            <p class="text-sm text-gray-500">Version 1.0</p>
+                            <p class="font-medium">Audit Logs</p>
+                            <p class="text-sm text-gray-500">View recent activity and changes</p>
                         </div>
-                        <button class="icon-btn" aria-label="About PantryPal" data-action="toast" data-text="About PantryPal (mock)">
-                            <i class="bi bi-chevron-right text-gray-400" aria-hidden="true"></i>
+                        <button class="icon-btn" aria-label="Audit logs" data-action="toast" data-text="Audit logs (mock)">
+                            <i class="bi bi-journal-text" aria-hidden="true"></i>
                         </button>
                     </div>
+
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-medium">Data Export</p>
+                            <p class="text-sm text-gray-500">Export pantry, recipes, and user data</p>
+                        </div>
+                        <button class="icon-btn" aria-label="Data export" data-action="toast" data-text="Data export (mock)">
+                            <i class="bi bi-download" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Version only (Help & Support removed) -->
+            <div class="bg-white p-5 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="font-medium">About PantryPal</p>
+                        <p class="text-sm text-gray-500">Version 1.0</p>
+                    </div>
+                    <button class="icon-btn" aria-label="About PantryPal" data-action="toast" data-text="About PantryPal (mock)">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    </button>
                 </div>
             </div>
 
             <button class="danger-outline-btn w-full" data-action="toast" data-text="Signed out (mock)">
                 Sign Out
             </button>
+        </div>
+    </section>
+
+    <!-- Analytics (mock) -->
+    <section id="analytics" class="p-5 lg:p-8 hidden">
+        <h2 class="text-2xl font-bold mb-6">Analytics</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="font-medium mb-2">Frequently used</h3>
+                <ul class="list-disc list-inside text-sm text-gray-700">
+                    <li>Milk • 12x/month</li>
+                    <li>Apples • 10x/month</li>
+                    <li>Carrots • 8x/month</li>
+                </ul>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="font-medium mb-2">Waste reduction</h3>
+                <p class="text-sm text-gray-700">You discarded fewer items this week. Keep it up!</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stores (smart suggestions mock) -->
+    <section id="stores" class="p-5 lg:p-8 hidden">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Nearby stores</h2>
+            <div class="text-sm text-gray-500">Location-based suggestions (mock)</div>
+        </div>
+
+        <div class="space-y-3">
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
+                        <div>
+                            <h3 class="font-medium">HEB - Portland</h3>
+                            <p class="text-sm text-gray-500">Suggested for Milk, Carrots</p>
+                        </div>
+                    </div>
+                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
+                        <div>
+                            <h3 class="font-medium">Costco - Corpus Christi</h3>
+                            <p class="text-sm text-gray-500">Suggested for Chicken Breast</p>
+                        </div>
+                    </div>
+                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -828,11 +928,78 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
     <i class="bi bi-plus-lg text-xl" aria-hidden="true"></i>
 </button>
 
+<!-- Login Modal (mock) -->
+<div id="login-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="modal-card" role="document">
+        <div class="modal-header">
+            <h3 id="login-title" class="text-lg font-bold">Login</h3>
+            <button class="icon-btn" aria-label="Close login modal" data-action="close-modal" data-target="#login-modal">
+                <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="form-field">
+                <label class="label" for="login-email">Email</label>
+                <input id="login-email" type="email" class="input" placeholder="john@example.com">
+            </div>
+            <div class="form-field">
+                <label class="label" for="login-password">Password</label>
+                <input id="login-password" type="password" class="input" placeholder="••••••••">
+            </div>
+            <div class="flex justify-between items-center">
+                <button class="link-btn" data-action="toast" data-text="Forgot password (mock)">
+                    <i class="bi bi-question-circle"></i><span>Forgot password?</span>
+                </button>
+                <button class="primary-btn" data-action="toast" data-text="Logged in (mock)">
+                    <i class="bi bi-box-arrow-in-right"></i><span>Login</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notification Settings Modal (mock) -->
+<div id="notification-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="notification-title">
+    <div class="modal-card" role="document">
+        <div class="modal-header">
+            <h3 id="notification-title" class="text-lg font-bold">Notification settings</h3>
+            <button class="icon-btn" aria-label="Close notification modal" data-action="close-modal" data-target="#notification-modal">
+                <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="form-field">
+                <label class="label" for="notif-exp-days">Expiration alerts</label>
+                <input id="notif-exp-days" type="number" min="0" max="30" class="input" placeholder="Days before" value="3">
+            </div>
+            <div class="form-field">
+                <label class="label" for="notif-low-stock">Low stock alerts</label>
+                <select id="notif-low-stock" class="input">
+                    <option>Enabled</option>
+                    <option>Disabled</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label class="label" for="notif-channel">Delivery channel</label>
+                <select id="notif-channel" class="input">
+                    <option>In-app only</option>
+                    <option>Push + In-app</option>
+                </select>
+            </div>
+            <div class="pt-2">
+                <button class="primary-btn w-full" data-action="toast" data-text="Notification settings saved (mock)">
+                    <i class="bi bi-save"></i><span>Save</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Scripts: mockup behaviors -->
 <script>
     (function () {
         // ===== Tab switching: use data-route to avoid Blazor routing =====
-        const routes = ["#pantry","#shopping","#recipes","#expiring","#settings","#profile","#plan"];
+        const routes = ["#pantry","#shopping","#recipes","#expiring","#settings","#profile","#plan","#analytics","#stores"];
 
         function showSection(route) {
             routes.forEach(r => {
@@ -847,25 +1014,14 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
             }
         }
 
-        function setActive(link) {
-            document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => btn.classList.remove('active'));
-            link.classList.add('active');
-        }
-
         document.querySelectorAll('[data-route]').forEach(link => {
           link.addEventListener('click', e => {
             e.preventDefault();
             const route = link.getAttribute('data-route');
-
-            // hide all sections
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
             const target = document.querySelector(route);
             if (target) target.classList.remove('hidden');
-
-            // clear active from all nav buttons
             document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => btn.classList.remove('active'));
-
-            // set active on the clicked one
             link.classList.add('active');
           });
         });
@@ -942,9 +1098,12 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
 
                 // Context for edit-item
                 const itemName = this.getAttribute('data-item');
+                const nutritionText = this.getAttribute('data-nutrition');
                 if (itemName && targetSel === '#edit-item-modal') {
                     const span = modal.querySelector('#edit-item-name');
+                    const insights = modal.querySelector('#insights-text');
                     if (span) span.textContent = itemName;
+                    if (insights) insights.textContent = nutritionText || 'Nutritional information not available (mock).';
                 }
 
                 // Context for recipes
@@ -954,26 +1113,34 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
                     const desc = modal.querySelector('#recipe-desc');
                     const meta = modal.querySelector('#recipe-meta');
                     const ing = modal.querySelector('#recipe-ingredients');
+                    const nutr = modal.querySelector('#recipe-nutrition');
                     if (title) title.textContent = recipeName;
-                    if (desc && meta && ing) {
+                    if (desc && meta && ing && nutr) {
                         if (recipeName === 'Apple Cinnamon Oatmeal') {
                             desc.textContent = 'Warm oatmeal with apples and milk.';
                             meta.textContent = 'Cook time: 25 mins • Servings: 1';
                             ing.innerHTML = `
                                 <li>Apples — 2 pcs</li>
                                 <li>Milk — 0.5 L</li>
+                                <li>Oats — 1 cup</li>
+                                <li>Cinnamon — pinch</li>
                             `;
+                            nutr.textContent = 'Approx. 320 kcal • 12g protein • 8g fat • 52g carbs (mock).';
                         } else if (recipeName === 'Chicken Stir Fry') {
                             desc.textContent = 'Quick stir fry with chicken and carrots.';
                             meta.textContent = 'Cook time: 40 mins • Servings: 1';
                             ing.innerHTML = `
                                 <li>Chicken Breast — 250 g</li>
                                 <li>Carrots — 100 g</li>
+                                <li>Soy sauce — 2 tbsp</li>
+                                <li>Oil — 1 tbsp</li>
                             `;
+                            nutr.textContent = 'Approx. 450 kcal • 45g protein • 18g fat • 25g carbs (mock).';
                         } else {
                             desc.textContent = 'Recipe details unavailable (mock).';
                             meta.textContent = 'Cook time: — mins • Servings: 1';
                             ing.innerHTML = `<li>Ingredient — qty unit</li>`;
+                            nutr.textContent = '—';
                         }
                     }
                 }
@@ -997,6 +1164,26 @@ and lightweight “toast” messages. Desktop sidebar navigation is fixed and mi
                 const text = this.getAttribute('data-text') || 'Action complete (mock).';
                 showToast(text);
             });
+        });
+
+        // ===== Favorites filter (visual-only) =====
+        const favToggle = document.getElementById('favorites-only');
+        if (favToggle) {
+            favToggle.addEventListener('change', function () {
+                showToast(this.checked ? 'Showing favorites (mock)' : 'Showing all recipes (mock)');
+            });
+        }
+
+        // ===== Keyboard shortcuts (mock): Alt+P to pantry, Alt+S to shopping =====
+        document.addEventListener('keydown', function (e) {
+            if (e.altKey && (e.key === 'p' || e.key === 'P')) {
+                showSection('#pantry');
+                showToast('Navigated to Pantry (mock)');
+            }
+            if (e.altKey && (e.key === 's' || e.key === 'S')) {
+                showSection('#shopping');
+                showToast('Navigated to Shopping List (mock)');
+            }
         });
     })();
 </script>
