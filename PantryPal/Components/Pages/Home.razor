@@ -165,8 +165,8 @@
                         <button class="icon-btn" aria-label="Edit Apples" data-action="open-modal" data-target="#edit-item-modal" data-item="Apples" data-nutrition="95 kcal • 0.5g protein • 25g carbs">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
-                        <button class="icon-btn" aria-label="More actions for Apples" data-action="toast" data-text="More actions (mock)">
-                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
+                        <button class="icon-btn" aria-label="Remove Apples" data-action="toast" data-text="Removed Apples (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -187,8 +187,8 @@
                         <button class="icon-btn" aria-label="Edit Carrots" data-action="open-modal" data-target="#edit-item-modal" data-item="Carrots" data-nutrition="82 kcal • 1.9g protein • 19g carbs (per 200g)">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
-                        <button class="icon-btn" aria-label="More actions for Carrots" data-action="toast" data-text="More actions (mock)">
-                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
+                        <button class="icon-btn" aria-label="Remove Carrots" data-action="toast" data-text="Removed Carrots (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -209,8 +209,8 @@
                         <button class="icon-btn" aria-label="Edit Milk" data-action="open-modal" data-target="#edit-item-modal" data-item="Milk" data-nutrition="640 kcal • 32g protein • 48g fat • 48g carbs (per 1L whole)">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
-                        <button class="icon-btn" aria-label="More actions for Milk" data-action="toast" data-text="More actions (mock)">
-                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
+                        <button class="icon-btn" aria-label="Remove Milk" data-action="toast" data-text="Removed Milk (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -231,8 +231,8 @@
                         <button class="icon-btn" aria-label="Edit Chicken Breast" data-action="open-modal" data-target="#edit-item-modal" data-item="Chicken Breast" data-nutrition="825 kcal • 155g protein • 19g fat (per 500g raw)">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
-                        <button class="icon-btn" aria-label="More actions for Chicken Breast" data-action="toast" data-text="More actions (mock)">
-                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
+                        <button class="icon-btn" aria-label="Remove Chicken Breast" data-action="toast" data-text="Removed Chicken Breast (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -423,6 +423,14 @@
             </div>
         </div>
 
+        <div class="mb-4">
+            <button class="primary-btn w-full" aria-label="Add checked items to pantry"
+                    data-action="toast" data-text="Checked items added to Pantry (mock)">
+                <i class="bi bi-arrow-down-up"></i>
+                <span>Add Checked Items to Pantry</span>
+            </button>
+        </div>
+
         <div class="space-y-3">
             <!-- Auto-tagged items consistent with Pantry -->
             <div class="bg-white p-4 rounded-xl shadow-sm">
@@ -484,7 +492,7 @@
                         <div>
                             <h3 class="font-medium">Milk</h3>
                             <p class="text-sm text-gray-500">
-                                1 L • Expires tomorrow <span class="tag">Auto</span>
+                                1 L <span class="tag">Auto</span>
                             </p>
                         </div>
                     </div>
@@ -692,7 +700,9 @@
                 <div class="form-field">
                     <label class="label" for="shop-source">Source</label>
                     <select id="shop-source" class="input">
-                        <option>manual</option>
+                        <option>Auto</option>
+                        <option>Auto (Recipe)</option>
+                        <option>Manual</option>
                     </select>
                 </div>
 
@@ -764,7 +774,9 @@
                 <div class="form-field">
                     <label class="label" for="edit-shop-source">Source</label>
                     <select id="edit-shop-source" class="input">
-                        <option>manual</option>
+                        <option>Auto</option>
+                        <option>Auto (Recipe)</option>
+                        <option>Manual</option>
                     </select>
                 </div>
 
@@ -914,8 +926,8 @@
                         <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Chicken Stir Fry">
                             Use in recipe
                         </button>
-                        <button class="icon-btn" aria-label="More actions for Carrots" data-action="toast" data-text="More actions (mock)">
-                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
+                        <button class="icon-btn" aria-label="Remove Carrots" data-action="toast" data-text="Removed Carrots (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -930,8 +942,8 @@
                         <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Cinnamon Oatmeal">
                             Use in recipe
                         </button>
-                        <button class="icon-btn" aria-label="More actions for Milk" data-action="toast" data-text="More actions (mock)">
-                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
+                        <button class="icon-btn" aria-label="Remove Milk" data-action="toast" data-text="Removed Milk (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -946,8 +958,8 @@
                         <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium" data-action="toast" data-text="Discarded (mock)">
                             Discard
                         </button>
-                        <button class="icon-btn" aria-label="More actions for Chicken Breast" data-action="toast" data-text="More actions (mock)">
-                            <i class="bi bi-three-dots-vertical text-gray-400" aria-hidden="true"></i>
+                        <button class="icon-btn" aria-label="Remove Chicken Breast" data-action="toast" data-text="Removed Chicken Breast (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
