@@ -263,6 +263,7 @@
                     <input id="item-name" type="text" class="input" placeholder="e.g. Milk, Apples">
                 </div>
 
+                <!-- Category (with custom option) -->
                 <div class="form-field">
                     <label class="label" for="item-category">Category</label>
                     <select id="item-category" class="input" aria-label="Select category">
@@ -272,7 +273,12 @@
                         <option>Meat</option>
                         <option>Pantry</option>
                         <option>Frozen</option>
+                        <option value="custom-category">Add custom category…</option>
                     </select>
+                </div>
+                <div class="form-field hidden" id="item-category-custom-wrap">
+                    <label class="label" for="item-category-custom">Custom category</label>
+                    <input id="item-category-custom" type="text" class="input" placeholder="e.g. Beverages">
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
@@ -288,8 +294,13 @@
                             <option>kg</option>
                             <option>ml</option>
                             <option>L</option>
+                            <option value="custom-unit">Add custom unit…</option>
                         </select>
                     </div>
+                </div>
+                <div class="form-field hidden" id="item-unit-custom-wrap">
+                    <label class="label" for="item-unit-custom">Custom unit</label>
+                    <input id="item-unit-custom" type="text" class="input" placeholder="e.g. cup, tbsp">
                 </div>
 
                 <div class="form-field">
@@ -349,7 +360,12 @@
                         <option>Meat</option>
                         <option>Pantry</option>
                         <option>Frozen</option>
+                        <option value="custom-category">Add custom category…</option>
                     </select>
+                </div>
+                <div class="form-field hidden" id="edit-category-custom-wrap">
+                    <label class="label" for="edit-category-custom">Custom category</label>
+                    <input id="edit-category-custom" type="text" class="input" placeholder="e.g. Beverages">
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
@@ -365,8 +381,13 @@
                             <option>kg</option>
                             <option>ml</option>
                             <option>L</option>
+                            <option value="custom-unit">Add custom unit…</option>
                         </select>
                     </div>
+                </div>
+                <div class="form-field hidden" id="edit-unit-custom-wrap">
+                    <label class="label" for="edit-unit-custom">Custom unit</label>
+                    <input id="edit-unit-custom" type="text" class="input" placeholder="e.g. cup, tbsp">
                 </div>
 
                 <div class="form-field">
@@ -418,6 +439,10 @@
                         </div>
                     </div>
                     <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Edit Apples" data-action="open-modal" data-target="#edit-shopping-modal"
+                                data-name="Apples" data-qty="5" data-unit="pcs" data-category="Produce" data-source="auto">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
                         <button class="icon-btn" aria-label="Remove Apples" data-action="toast" data-text="Removed Apples (mock)">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
@@ -439,6 +464,10 @@
                         </div>
                     </div>
                     <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Edit Carrots" data-action="open-modal" data-target="#edit-shopping-modal"
+                                data-name="Carrots" data-qty="200" data-unit="g" data-category="Produce" data-source="auto">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
                         <button class="icon-btn" aria-label="Remove Carrots" data-action="toast" data-text="Removed Carrots (mock)">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
@@ -460,6 +489,10 @@
                         </div>
                     </div>
                     <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Edit Milk" data-action="open-modal" data-target="#edit-shopping-modal"
+                                data-name="Milk" data-qty="1" data-unit="L" data-category="Dairy" data-source="auto">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
                         <button class="icon-btn" aria-label="Remove Milk" data-action="toast" data-text="Removed Milk (mock)">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
@@ -481,7 +514,117 @@
                         </div>
                     </div>
                     <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Edit Chicken Breast" data-action="open-modal" data-target="#edit-shopping-modal"
+                                data-name="Chicken Breast" data-qty="500" data-unit="g" data-category="Meat" data-source="auto">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
                         <button class="icon-btn" aria-label="Remove Chicken Breast" data-action="toast" data-text="Removed Chicken Breast (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Auto-generated from recipes: Apple Cinnamon Oatmeal (Oats, Cinnamon) -->
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Oats completed" data-action="check">
+                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
+                        </button>
+                        <div>
+                            <h3 class="font-medium">Oats</h3>
+                            <p class="text-sm text-gray-500">
+                                1 cup <span class="tag">Auto (Recipe)</span>
+                            </p>
+                            <p class="text-xs text-gray-500">From: Apple Cinnamon Oatmeal</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Edit Oats" data-action="open-modal" data-target="#edit-shopping-modal"
+                                data-name="Oats" data-qty="1" data-unit="cup" data-category="Pantry" data-source="auto">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
+                        <button class="icon-btn" aria-label="Remove Oats" data-action="toast" data-text="Removed Oats (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Cinnamon completed" data-action="check">
+                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
+                        </button>
+                        <div>
+                            <h3 class="font-medium">Cinnamon</h3>
+                            <p class="text-sm text-gray-500">
+                                1 pinch <span class="tag">Auto (Recipe)</span>
+                            </p>
+                            <p class="text-xs text-gray-500">From: Apple Cinnamon Oatmeal</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Edit Cinnamon" data-action="open-modal" data-target="#edit-shopping-modal"
+                                data-name="Cinnamon" data-qty="1" data-unit="pinch" data-category="Pantry" data-source="auto">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
+                        <button class="icon-btn" aria-label="Remove Cinnamon" data-action="toast" data-text="Removed Cinnamon (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Auto-generated from recipes: Chicken Stir Fry (Soy sauce, Oil) -->
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Soy sauce completed" data-action="check">
+                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
+                        </button>
+                        <div>
+                            <h3 class="font-medium">Soy sauce</h3>
+                            <p class="text-sm text-gray-500">
+                                2 tbsp <span class="tag">Auto (Recipe)</span>
+                            </p>
+                            <p class="text-xs text-gray-500">From: Chicken Stir Fry</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Edit Soy sauce" data-action="open-modal" data-target="#edit-shopping-modal"
+                                data-name="Soy sauce" data-qty="2" data-unit="tbsp" data-category="Pantry" data-source="auto">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
+                        <button class="icon-btn" aria-label="Remove Soy sauce" data-action="toast" data-text="Removed Soy sauce (mock)">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Oil completed" data-action="check">
+                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
+                        </button>
+                        <div>
+                            <h3 class="font-medium">Oil</h3>
+                            <p class="text-sm text-gray-500">
+                                1 tbsp <span class="tag">Auto (Recipe)</span>
+                            </p>
+                            <p class="text-xs text-gray-500">From: Chicken Stir Fry</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="icon-btn" aria-label="Edit Oil" data-action="open-modal" data-target="#edit-shopping-modal"
+                                data-name="Oil" data-qty="1" data-unit="tbsp" data-category="Pantry" data-source="auto">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
+                        <button class="icon-btn" aria-label="Remove Oil" data-action="toast" data-text="Removed Oil (mock)">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -506,6 +649,24 @@
                     <input id="shop-name" type="text" class="input" placeholder="e.g. Eggs">
                 </div>
 
+                <!-- Category (with custom option) -->
+                <div class="form-field">
+                    <label class="label" for="shop-category">Category</label>
+                    <select id="shop-category" class="input">
+                        <option>Select category</option>
+                        <option>Produce</option>
+                        <option>Dairy</option>
+                        <option>Meat</option>
+                        <option>Pantry</option>
+                        <option>Frozen</option>
+                        <option value="custom-category">Add custom category…</option>
+                    </select>
+                </div>
+                <div class="form-field hidden" id="shop-category-custom-wrap">
+                    <label class="label" for="shop-category-custom">Custom category</label>
+                    <input id="shop-category-custom" type="text" class="input" placeholder="e.g. Beverages">
+                </div>
+
                 <div class="grid grid-cols-2 gap-4">
                     <div class="form-field">
                         <label class="label" for="shop-qty">Quantity</label>
@@ -519,14 +680,18 @@
                             <option>kg</option>
                             <option>ml</option>
                             <option>L</option>
+                            <option value="custom-unit">Add custom unit…</option>
                         </select>
                     </div>
+                </div>
+                <div class="form-field hidden" id="shop-unit-custom-wrap">
+                    <label class="label" for="shop-unit-custom">Custom unit</label>
+                    <input id="shop-unit-custom" type="text" class="input" placeholder="e.g. cup, tbsp">
                 </div>
 
                 <div class="form-field">
                     <label class="label" for="shop-source">Source</label>
                     <select id="shop-source" class="input">
-                        <option>auto</option>
                         <option>manual</option>
                     </select>
                 </div>
@@ -535,6 +700,82 @@
                     <button class="primary-btn w-full" aria-label="Save shopping item" data-action="toast" data-text="Shopping item saved (mock)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Item</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Shopping Item Modal (mockup) -->
+    <div id="edit-shopping-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-shopping-title">
+        <div class="modal-card" role="document">
+            <div class="modal-header">
+                <h3 id="edit-shopping-title" class="text-lg font-bold">Edit Shopping Item</h3>
+                <button class="icon-btn" aria-label="Close edit shopping modal" data-action="close-modal" data-target="#edit-shopping-modal">
+                    <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="form-field">
+                    <label class="label" for="edit-shop-name">Item Name</label>
+                    <input id="edit-shop-name" type="text" class="input" placeholder="e.g. Eggs">
+                </div>
+
+                <!-- Category (with custom option) -->
+                <div class="form-field">
+                    <label class="label" for="edit-shop-category">Category</label>
+                    <select id="edit-shop-category" class="input">
+                        <option>Produce</option>
+                        <option>Dairy</option>
+                        <option>Meat</option>
+                        <option>Pantry</option>
+                        <option>Frozen</option>
+                        <option value="custom-category">Add custom category…</option>
+                    </select>
+                </div>
+                <div class="form-field hidden" id="edit-shop-category-custom-wrap">
+                    <label class="label" for="edit-shop-category-custom">Custom category</label>
+                    <input id="edit-shop-category-custom" type="text" class="input" placeholder="e.g. Beverages">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="form-field">
+                        <label class="label" for="edit-shop-qty">Quantity</label>
+                        <input id="edit-shop-qty" type="number" class="input">
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="edit-shop-unit">Unit</label>
+                        <select id="edit-shop-unit" class="input">
+                            <option>pcs</option>
+                            <option>g</option>
+                            <option>kg</option>
+                            <option>ml</option>
+                            <option>L</option>
+                            <option value="custom-unit">Add custom unit…</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-field hidden" id="edit-shop-unit-custom-wrap">
+                    <label class="label" for="edit-shop-unit-custom">Custom unit</label>
+                    <input id="edit-shop-unit-custom" type="text" class="input" placeholder="e.g. cup, tbsp, pinch">
+                </div>
+
+                <div class="form-field">
+                    <label class="label" for="edit-shop-source">Source</label>
+                    <select id="edit-shop-source" class="input">
+                        <option>manual</option>
+                    </select>
+                </div>
+
+                <div class="pt-4 flex gap-2">
+                    <button class="primary-btn flex-1" aria-label="Save shopping changes" data-action="toast" data-text="Shopping item updated (mock)">
+                        <i class="bi bi-save text-xl" aria-hidden="true"></i>
+                        <span>Save Changes</span>
+                    </button>
+                    <button class="danger-btn flex-1" aria-label="Remove shopping item" data-action="toast" data-text="Shopping item removed (mock)">
+                        <i class="bi bi-trash text-xl" aria-hidden="true"></i>
+                        <span>Remove</span>
                     </button>
                 </div>
             </div>
@@ -890,37 +1131,6 @@
             </div>
         </div>
     </section>
-
-    <!-- Profile (added for mobile nav) -->
-    <section id="profile" class="p-5 lg:p-8 hidden">
-        <h2 class="text-2xl font-bold mb-6">Profile</h2>
-        <div class="bg-white p-5 rounded-xl shadow-sm">
-            <div class="flex items-center gap-3 mb-4">
-                <div class="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center">
-                    <i class="bi bi-person text-indigo-600"></i>
-                </div>
-                <div>
-                    <p class="font-medium">John Doe</p>
-                    <p class="text-sm text-gray-500">john@example.com</p>
-                </div>
-            </div>
-            <button class="primary-btn" data-action="toast" data-text="Edit profile (mock)">
-                <i class="bi bi-pencil-square"></i><span>Edit profile</span>
-            </button>
-        </div>
-    </section>
-
-    <!-- Plan (added for mobile nav) -->
-    <section id="plan" class="p-5 lg:p-8 hidden">
-        <h2 class="text-2xl font-bold mb-6">Plan</h2>
-        <div class="bg-white p-5 rounded-xl shadow-sm">
-            <p class="font-medium mb-2">Family Plan</p>
-            <p class="text-sm text-gray-500 mb-4">4 members, shared pantry and shopping lists</p>
-            <button class="secondary-btn" data-action="toast" data-text="Manage plan (mock)">
-                <i class="bi bi-gear-fill"></i><span>Manage plan</span>
-            </button>
-        </div>
-    </section>
 </main>
 
 <!-- Floating Action Button (Pantry quick-add) -->
@@ -1089,6 +1299,54 @@
             }, 1500);
         }
 
+        // ===== Helpers: custom category/unit reveal =====
+        function bindCustomSelectors(modalEl) {
+            if (!modalEl) return;
+
+            // Category select reveal
+            const catSelects = modalEl.querySelectorAll('select[id$="category"], select[id$="shop-category"], select[id="edit-category"]');
+            catSelects.forEach(sel => {
+                sel.addEventListener('change', function () {
+                    const val = this.value;
+                    // Determine which custom wrap to show
+                    let wrapId = null;
+                    if (this.id === 'item-category') wrapId = 'item-category-custom-wrap';
+                    else if (this.id === 'edit-category') wrapId = 'edit-category-custom-wrap';
+                    else if (this.id === 'shop-category') wrapId = 'shop-category-custom-wrap';
+                    else if (this.id === 'edit-shop-category') wrapId = 'edit-shop-category-custom-wrap';
+                    const wrap = wrapId ? modalEl.querySelector('#' + wrapId) : null;
+                    if (wrap) {
+                        if (val === 'custom-category') {
+                            wrap.classList.remove('hidden');
+                        } else {
+                            wrap.classList.add('hidden');
+                        }
+                    }
+                });
+            });
+
+            // Unit select reveal
+            const unitSelects = modalEl.querySelectorAll('select[id$="unit"], select[id$="shop-unit"], select[id="edit-unit"]');
+            unitSelects.forEach(sel => {
+                sel.addEventListener('change', function () {
+                    const val = this.value;
+                    let wrapId = null;
+                    if (this.id === 'item-unit') wrapId = 'item-unit-custom-wrap';
+                    else if (this.id === 'edit-unit') wrapId = 'edit-unit-custom-wrap';
+                    else if (this.id === 'shop-unit') wrapId = 'shop-unit-custom-wrap';
+                    else if (this.id === 'edit-shop-unit') wrapId = 'edit-shop-unit-custom-wrap';
+                    const wrap = wrapId ? modalEl.querySelector('#' + wrapId) : null;
+                    if (wrap) {
+                        if (val === 'custom-unit') {
+                            wrap.classList.remove('hidden');
+                        } else {
+                            wrap.classList.add('hidden');
+                        }
+                    }
+                });
+            });
+        }
+
         // ===== Open/Close modals and set contextual data =====
         document.querySelectorAll('[data-action="open-modal"]').forEach(btn => {
             btn.addEventListener('click', function () {
@@ -1102,8 +1360,10 @@
                 if (itemName && targetSel === '#edit-item-modal') {
                     const span = modal.querySelector('#edit-item-name');
                     const insights = modal.querySelector('#insights-text');
+                    const nameInput = modal.querySelector('#edit-name');
                     if (span) span.textContent = itemName;
                     if (insights) insights.textContent = nutritionText || 'Nutritional information not available (mock).';
+                    if (nameInput) nameInput.value = itemName;
                 }
 
                 // Context for recipes
@@ -1145,6 +1405,66 @@
                     }
                 }
 
+                // Context for edit-shopping
+                if (targetSel === '#edit-shopping-modal') {
+                    const name = this.getAttribute('data-name') || '';
+                    const qty = this.getAttribute('data-qty') || '';
+                    const unit = this.getAttribute('data-unit') || '';
+                    const category = this.getAttribute('data-category') || '';
+                    const source = this.getAttribute('data-source') || '';
+
+                    const nameInput = modal.querySelector('#edit-shop-name');
+                    const qtyInput = modal.querySelector('#edit-shop-qty');
+                    const unitSelect = modal.querySelector('#edit-shop-unit');
+                    const catSelect = modal.querySelector('#edit-shop-category');
+                    const sourceSelect = modal.querySelector('#edit-shop-source');
+
+                    if (nameInput) nameInput.value = name;
+                    if (qtyInput) qtyInput.value = qty;
+                    if (unitSelect) {
+                        let matched = false;
+                        [...unitSelect.options].forEach(opt => {
+                            if (opt.value === unit || opt.text === unit) {
+                                unitSelect.value = opt.value;
+                                matched = true;
+                            }
+                        });
+                        if (!matched) {
+                            unitSelect.value = 'custom-unit';
+                            const wrap = modal.querySelector('#edit-shop-unit-custom-wrap');
+                            if (wrap) wrap.classList.remove('hidden');
+                            const customInput = modal.querySelector('#edit-shop-unit-custom');
+                            if (customInput) customInput.value = unit;
+                        }
+                    }
+                    if (catSelect) {
+                        let matched = false;
+                        [...catSelect.options].forEach(opt => {
+                            if (opt.value === category || opt.text === category) {
+                                catSelect.value = opt.value;
+                                matched = true;
+                            }
+                        });
+                        if (!matched && category) {
+                            catSelect.value = 'custom-category';
+                            const wrap = modal.querySelector('#edit-shop-category-custom-wrap');
+                            if (wrap) wrap.classList.remove('hidden');
+                            const customInput = modal.querySelector('#edit-shop-category-custom');
+                            if (customInput) customInput.value = category;
+                        }
+                    }
+                    if (sourceSelect) {
+                        [...sourceSelect.options].forEach(opt => {
+                            if (opt.value === source || opt.text === source) {
+                                sourceSelect.value = opt.value;
+                            }
+                        });
+                    }
+                }
+
+                // Bind custom selectors in the opened modal
+                bindCustomSelectors(modal);
+
                 modal.classList.remove('hidden');
             });
         });
@@ -1165,6 +1485,12 @@
                 showToast(text);
             });
         });
+
+        // Bind custom selectors for static modals on load
+        bindCustomSelectors(document.getElementById('add-item-modal'));
+        bindCustomSelectors(document.getElementById('edit-item-modal'));
+        bindCustomSelectors(document.getElementById('add-shopping-modal'));
+        bindCustomSelectors(document.getElementById('edit-shopping-modal'));
 
         // ===== Favorites filter (visual-only) =====
         const favToggle = document.getElementById('favorites-only');

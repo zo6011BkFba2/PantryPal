@@ -778,14 +778,6 @@ button[aria-pressed="true"] .bi-check-lg {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.gap-3 {
-    gap: 0.75rem;
-}
-
-.gap-4 {
-    gap: 1rem;
-}
-
 .sr-only {
     position: absolute;
     width: 1px;
