@@ -1,6 +1,20 @@
 ﻿<!-- C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor -->
 @page "/"
 
+@inject PantryPal.Services.DatabaseService? DbService
+
+@code {
+    private string message = "";
+
+    private async Task RunTest()
+    {
+        if (DbService is not null)
+            message = await DbService.TestConnectionAsync();
+        else
+            message = "DatabaseService not available on this platform.";
+    }
+}
+
 <!-- Skip links for accessibility -->
 <nav class="skip-links" aria-label="Skip links">
     <a href="#pantry" class="skip-link">Skip to pantry</a>
@@ -21,22 +35,24 @@
         </div>
 
         <div class="space-y-3 mb-6">
-            <!-- Search (mock) -->
-            <label class="sr-only" for="global-search">Search pantry</label>
-            <div class="searchbar">
-                <i class="bi bi-search" aria-hidden="true"></i>
-                <input id="global-search" type="text" class="search-input" placeholder="Search items, recipes" aria-label="Search" data-action="toast" data-text="Search (mock)" />
-            </div>
-
             <!-- Login (mock) -->
             <button class="secondary-btn w-full" data-action="open-modal" data-target="#login-modal" aria-label="Open login">
                 <i class="bi bi-person"></i><span>Login</span>
             </button>
 
-            <!-- Database Test (mock) -->
-            <button class="secondary-btn w-full" data-action="toast" data-text="✅ Database test (mock): Connected!">
-                <i class="bi bi-plug"></i><span>Test Connection</span>
-            </button>
+            <!-- Database Test (real, Windows only) -->
+            @if (OperatingSystem.IsWindows())
+            {
+                <button class="secondary-btn w-full" @onclick="RunTest">
+                    <i class="bi bi-plug"></i><span>Test Connection</span>
+                </button>
+                @if (!string.IsNullOrEmpty(message))
+                {
+                    <div class="mt-2 text-sm @(message.Contains("✅") ? "text-green-600" : "text-red-600")">
+                        @message
+                    </div>
+                }
+            }
         </div>
 
         <nav class="space-y-2" role="navigation" aria-label="Desktop sections">
@@ -80,6 +96,9 @@
 <!-- Mobile Bottom Navigation -->
 <nav class="mobile-bottom-nav lg:hidden fixed bottom-0 left-0 right-0 w-full bg-white shadow-lg rounded-t-2xl z-50 thumb-zone" role="navigation" aria-label="Mobile sections">
     <div class="flex justify-evenly py-3">
+        <button class="mobile-nav-btn flex flex-col items-center text-gray-500" data-action="open-modal" data-target="#login-modal" aria-label="Open login">
+            <i class="bi bi-person text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Login</span>
+        </button>
         <a href="javascript:void(0)" data-route="#pantry" class="mobile-nav-btn active flex flex-col items-center" aria-label="Pantry">
             <i class="bi bi-house-door-fill text-xl"></i>
             <span class="text-xs mt-1">Pantry</span>
@@ -155,7 +174,7 @@
             </div>
         </div>
 
-        <!-- Pantry Items (reformatted with picture header; icons removed) -->
+        <!-- Pantry Items (picture header + nutritional insights on each card) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Apples -->
             <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-fresh">
@@ -165,8 +184,16 @@
                     <p class="text-sm text-gray-500">5 pcs • Expires in 7 days</p>
                     <p class="text-xs text-gray-400">Low-calorie, fiber-rich</p>
                     <p class="text-xs text-gray-400">Suggestion: Farmers Market • $1.49/pc</p>
+                    <!-- Nutritional insights moved onto card -->
+                    <div class="insights-box mt-2" aria-live="polite">
+                        <div class="flex items-center gap-2">
+                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
+                            <p class="text-sm font-medium">Nutritional insights</p>
+                        </div>
+                        <p class="text-xs text-gray-600 mt-1">95 kcal • 0.5g protein • 25g carbs (per medium apple)</p>
+                    </div>
                     <div class="flex gap-2 mt-3">
-                        <button class="icon-btn" aria-label="Edit Apples" data-action="open-modal" data-target="#edit-item-modal" data-item="Apples" data-nutrition="95 kcal • 0.5g protein • 25g carbs">
+                        <button class="icon-btn" aria-label="Edit Apples" data-action="open-modal" data-target="#edit-item-modal" data-item="Apples">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
                         <button class="icon-btn" aria-label="Remove Apples" data-action="toast" data-text="Removed Apples (mock)">
@@ -184,11 +211,19 @@
                     <p class="text-sm text-gray-500">200 g • Expires in 2 days</p>
                     <p class="text-xs text-gray-400">Vitamin A, fiber</p>
                     <p class="text-xs text-gray-400">Suggestion: HEB • $0.99/200g</p>
+                    <!-- Nutritional insights moved onto card -->
+                    <div class="insights-box mt-2" aria-live="polite">
+                        <div class="flex items-center gap-2">
+                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
+                            <p class="text-sm font-medium">Nutritional insights</p>
+                        </div>
+                        <p class="text-xs text-gray-600 mt-1">82 kcal • 1.9g protein • 19g carbs (per 200g raw)</p>
+                    </div>
                     <div class="flex gap-2 mt-3">
                         <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Chicken Stir Fry">
                             Use in recipe
                         </button>
-                        <button class="icon-btn" aria-label="Edit Carrots" data-action="open-modal" data-target="#edit-item-modal" data-item="Carrots" data-nutrition="82 kcal • 1.9g protein • 19g carbs (per 200g)">
+                        <button class="icon-btn" aria-label="Edit Carrots" data-action="open-modal" data-target="#edit-item-modal" data-item="Carrots">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
                         <button class="icon-btn" aria-label="Remove Carrots" data-action="toast" data-text="Removed Carrots (mock)">
@@ -206,11 +241,19 @@
                     <p class="text-sm text-gray-500">1 L • Expires tomorrow</p>
                     <p class="text-xs text-gray-400">Protein, calcium</p>
                     <p class="text-xs text-gray-400">Suggestion: HEB nearby • $2.99/L</p>
+                    <!-- Nutritional insights moved onto card -->
+                    <div class="insights-box mt-2" aria-live="polite">
+                        <div class="flex items-center gap-2">
+                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
+                            <p class="text-sm font-medium">Nutritional insights</p>
+                        </div>
+                        <p class="text-xs text-gray-600 mt-1">640 kcal • 32g protein • 48g fat • 48g carbs (per 1L whole milk)</p>
+                    </div>
                     <div class="flex gap-2 mt-3">
                         <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Cinnamon Oatmeal">
                             Use in recipe
                         </button>
-                        <button class="icon-btn" aria-label="Edit Milk" data-action="open-modal" data-target="#edit-item-modal" data-item="Milk" data-nutrition="640 kcal • 32g protein • 48g fat • 48g carbs (per 1L whole)">
+                        <button class="icon-btn" aria-label="Edit Milk" data-action="open-modal" data-target="#edit-item-modal" data-item="Milk">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
                         <button class="icon-btn" aria-label="Remove Milk" data-action="toast" data-text="Removed Milk (mock)">
@@ -228,11 +271,19 @@
                     <p class="text-sm text-gray-500">500 g • Expired 2 days ago</p>
                     <p class="text-xs text-gray-400">High-protein, low-fat</p>
                     <p class="text-xs text-gray-400">Suggestion: Costco • $2.99/lb</p>
+                    <!-- Nutritional insights moved onto card -->
+                    <div class="insights-box mt-2" aria-live="polite">
+                        <div class="flex items-center gap-2">
+                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
+                            <p class="text-sm font-medium">Nutritional insights</p>
+                        </div>
+                        <p class="text-xs text-gray-600 mt-1">825 kcal • 155g protein • 19g fat (per 500g raw)</p>
+                    </div>
                     <div class="flex gap-2 mt-3">
                         <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium" data-action="toast" data-text="Discarded (mock)">
                             Discard
                         </button>
-                        <button class="icon-btn" aria-label="Edit Chicken Breast" data-action="open-modal" data-target="#edit-item-modal" data-item="Chicken Breast" data-nutrition="825 kcal • 155g protein • 19g fat (per 500g raw)">
+                        <button class="icon-btn" aria-label="Edit Chicken Breast" data-action="open-modal" data-target="#edit-item-modal" data-item="Chicken Breast">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
                         <button class="icon-btn" aria-label="Remove Chicken Breast" data-action="toast" data-text="Removed Chicken Breast (mock)">
@@ -329,7 +380,7 @@
         </div>
     </div>
 
-    <!-- Edit Item Modal (mockup) + Nutritional Insights (mock) -->
+    <!-- Edit Item Modal (mockup) -->
     <div id="edit-item-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-item-title">
         <div class="modal-card" role="document">
             <div class="modal-header">
@@ -342,14 +393,7 @@
             <div class="modal-body">
                 <p class="text-sm text-gray-600 mb-3"><strong>Item:</strong> <span id="edit-item-name">Selected</span></p>
 
-                <!-- Nutritional Insights (mock) -->
-                <div class="insights-box" aria-live="polite">
-                    <div class="flex items-center gap-2">
-                        <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
-                        <p class="text-sm font-medium">Nutritional insights</p>
-                    </div>
-                    <p id="insights-text" class="text-xs text-gray-600 mt-1">—</p>
-                </div>
+                <!-- Nutritional insights REMOVED from modal; now shown on each pantry card -->
 
                 <div class="form-field">
                     <label class="label" for="edit-name">Item Name</label>
@@ -403,10 +447,6 @@
                     <button class="primary-btn flex-1" aria-label="Save changes" data-action="toast" data-text="Item updated (mock)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Changes</span>
-                    </button>
-                    <button class="danger-btn flex-1" aria-label="Discard item" data-action="toast" data-text="Item discarded (mock)">
-                        <i class="bi bi-trash text-xl" aria-hidden="true"></i>
-                        <span>Discard</span>
                     </button>
                 </div>
             </div>
@@ -919,13 +959,20 @@
             <div class="text-sm text-gray-500">2 item(s) expiring soon • 1 expired</div>
         </div>
 
-        <!-- Expiring items (reformatted with picture header; icons removed) -->
+        <!-- Expiring items -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
                 <div class="card-image bg-gray-300" aria-hidden="true"></div>
                 <div class="p-4">
                     <h3 class="font-medium">Carrots</h3>
                     <p class="text-sm text-gray-500">200 g • Expires in 2 days</p>
+                    <div class="insights-box mt-2" aria-live="polite">
+                        <div class="flex items-center gap-2">
+                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
+                            <p class="text-sm font-medium">Nutritional insights</p>
+                        </div>
+                        <p class="text-xs text-gray-600 mt-1">82 kcal • 1.9g protein • 19g carbs (per 200g)</p>
+                    </div>
                     <div class="flex gap-2 mt-3">
                         <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Chicken Stir Fry">
                             Use in recipe
@@ -942,6 +989,13 @@
                 <div class="p-4">
                     <h3 class="font-medium">Milk</h3>
                     <p class="text-sm text-gray-500">1 L • Expires tomorrow</p>
+                    <div class="insights-box mt-2" aria-live="polite">
+                        <div class="flex items-center gap-2">
+                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
+                            <p class="text-sm font-medium">Nutritional insights</p>
+                        </div>
+                        <p class="text-xs text-gray-600 mt-1">640 kcal • 32g protein • 48g fat • 48g carbs (per 1L whole)</p>
+                    </div>
                     <div class="flex gap-2 mt-3">
                         <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Cinnamon Oatmeal">
                             Use in recipe
@@ -958,6 +1012,13 @@
                 <div class="p-4">
                     <h3 class="font-medium">Chicken Breast</h3>
                     <p class="text-sm text-gray-500">500 g • Expired 2 days ago</p>
+                    <div class="insights-box mt-2" aria-live="polite">
+                        <div class="flex items-center gap-2">
+                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
+                            <p class="text-sm font-medium">Nutritional insights</p>
+                        </div>
+                        <p class="text-xs text-gray-600 mt-1">825 kcal • 155g protein • 19g fat (per 500g raw)</p>
+                    </div>
                     <div class="flex gap-2 mt-3">
                         <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium" data-action="toast" data-text="Discarded (mock)">
                             Discard
@@ -1324,7 +1385,6 @@
             catSelects.forEach(sel => {
                 sel.addEventListener('change', function () {
                     const val = this.value;
-                    // Determine which custom wrap to show
                     let wrapId = null;
                     if (this.id === 'item-category') wrapId = 'item-category-custom-wrap';
                     else if (this.id === 'edit-category') wrapId = 'edit-category-custom-wrap';
@@ -1370,15 +1430,12 @@
                 const modal = document.querySelector(targetSel);
                 if (!modal) return;
 
-                // Context for edit-item
+                // Context for edit-item (set name only; nutrition now on cards)
                 const itemName = this.getAttribute('data-item');
-                const nutritionText = this.getAttribute('data-nutrition');
                 if (itemName && targetSel === '#edit-item-modal') {
                     const span = modal.querySelector('#edit-item-name');
-                    const insights = modal.querySelector('#insights-text');
                     const nameInput = modal.querySelector('#edit-name');
                     if (span) span.textContent = itemName;
-                    if (insights) insights.textContent = nutritionText || 'Nutritional information not available (mock).';
                     if (nameInput) nameInput.value = itemName;
                 }
 
