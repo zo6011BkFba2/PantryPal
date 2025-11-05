@@ -67,11 +67,8 @@
         <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.5" />
+		<!-- SQLite NuGet package -->
+		<PackageReference Include="sqlite-net-pcl" Version="1.9.172" />
     </ItemGroup>
-
-	<!-- Windows-specific dependencies -->
-	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
-		<PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.0" />
-	</ItemGroup>
-
+	
 </Project>

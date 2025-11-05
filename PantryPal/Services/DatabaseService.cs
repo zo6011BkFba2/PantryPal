@@ -1,59 +1,44 @@
-﻿// This file is part of PantryPal, a cross-platform application.
-// It provides database connectivity services specifically for Windows platforms.
-// On non-Windows platforms, it provides a stub implementation.
-#if WINDOWS
-using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.Configuration;
-using System;
-using System.Threading.Tasks;
+﻿using SQLite;
 
 namespace PantryPal.Services
 {
     public class DatabaseService
     {
-        private readonly string _connectionString;
+        private readonly SQLiteAsyncConnection _db;
 
-        public DatabaseService(IConfiguration config)
+        public DatabaseService()
         {
-            _connectionString = config.GetConnectionString("pantrypal-db")
-                ?? throw new InvalidOperationException("Connection string 'pantrypal-db' not found.");
+            var dbPath = Path.Combine(FileSystem.AppDataDirectory, "pantrypal.db3");
+            _db = new SQLiteAsyncConnection(dbPath);
+        }
+
+        public async Task InitializeAsync()
+        {
+            await _db.CreateTableAsync<TestRecord>();
         }
 
         public async Task<string> TestConnectionAsync()
         {
             try
             {
-                using var conn = new SqlConnection(_connectionString);
-                await conn.OpenAsync();
+                await InitializeAsync();
+                var record = new TestRecord { Message = "Hello from SQLite" };
+                await _db.InsertAsync(record);
 
-                using var cmd = new SqlCommand(
-                    "SELECT name FROM sys.databases WHERE name IN ('pantrypal-db')", conn);
-                var result = await cmd.ExecuteScalarAsync();
-
-                return $"✅ Connected! Database: {result}";
+                var count = await _db.Table<TestRecord>().CountAsync();
+                return $"✅ SQLite available. Records: {count}";
             }
             catch (Exception ex)
             {
-                return $"❌ Connection failed: {ex.Message}";
+                return $"❌ SQLite error: {ex.Message}";
             }
         }
-    }
-}
-#else
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
 
-namespace PantryPal.Services
-{
-    // Stub for non‑Windows platforms
-    public class DatabaseService
-    {
-        public DatabaseService(IConfiguration config) { }
-
-        public Task<string> TestConnectionAsync()
+        private class TestRecord
         {
-            return Task.FromResult("DatabaseService not available on this platform.");
+            [PrimaryKey, AutoIncrement]
+            public int Id { get; set; }
+            public string Message { get; set; } = "";
         }
     }
 }
-#endif

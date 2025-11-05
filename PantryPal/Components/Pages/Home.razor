@@ -40,18 +40,15 @@
                 <i class="bi bi-person"></i><span>Login</span>
             </button>
 
-            <!-- Database Test (real, Windows only) -->
-            @if (OperatingSystem.IsWindows())
+            <!-- Database Test (real) -->
+            <button class="secondary-btn w-full" @onclick="RunTest">
+                <i class="bi bi-plug"></i><span>Test Connection</span>
+            </button>
+            @if (!string.IsNullOrEmpty(message))
             {
-                <button class="secondary-btn w-full" @onclick="RunTest">
-                    <i class="bi bi-plug"></i><span>Test Connection</span>
-                </button>
-                @if (!string.IsNullOrEmpty(message))
-                {
-                    <div class="mt-2 text-sm @(message.Contains("✅") ? "text-green-600" : "text-red-600")">
-                        @message
-                    </div>
-                }
+                <div class="mt-2 text-sm @(message.Contains("✅") ? "text-green-600" : "text-red-600")">
+                    @message
+                </div>
             }
         </div>
 
