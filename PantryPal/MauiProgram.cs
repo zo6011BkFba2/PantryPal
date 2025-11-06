@@ -1,5 +1,7 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using PantryPal.Services;
+using PantryPal.Services.Abstractions;
 
 namespace PantryPal
 {
@@ -30,6 +32,8 @@ namespace PantryPal
 
             // Register DatabaseService (real on Windows, stub elsewhere)
             builder.Services.AddSingleton<Services.DatabaseService>();
+            builder.Services.AddSingleton<IPantryService, PantryService>();
+
 
             return builder.Build();
         }

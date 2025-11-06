@@ -1,0 +1,31 @@
+﻿using SQLite;
+
+namespace PantryPal.Models
+{
+    [Table("PantryItems")]
+    public class PantryItem
+    {
+        [PrimaryKey, AutoIncrement]
+        public int Id { get; set; }
+
+        [MaxLength(100), NotNull]
+        public string Name { get; set; } = "";
+
+        [MaxLength(50)]
+        public string Category { get; set; } = "";
+
+        public double Quantity { get; set; }
+
+        [MaxLength(20)]
+        public string Unit { get; set; } = "";
+
+        public DateTime? ExpirationDate { get; set; }
+
+        // New: item image as a blob stored in SQLite (nullable)
+        public byte[]? ImageBlob { get; set; }
+
+        // New: MIME type for the image blob (e.g., "image/jpeg", "image/png")
+        [MaxLength(100)]
+        public string? ImageMime { get; set; }
+    }
+}

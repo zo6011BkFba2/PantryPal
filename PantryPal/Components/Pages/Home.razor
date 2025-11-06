@@ -1,9 +1,14 @@
 ﻿<!-- C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor -->
+@using PantryPal.Models
+@using Microsoft.AspNetCore.Components.Forms
+
 @page "/"
 
 @inject PantryPal.Services.DatabaseService? DbService
+@inject PantryPal.Services.Abstractions.IPantryService PantryService
 
 @code {
+    // ===== Connection test (Settings section)
     private string message = "";
 
     private async Task RunTest()
@@ -12,6 +17,233 @@
             message = await DbService.TestConnectionAsync();
         else
             message = "DatabaseService not available on this platform.";
+    }
+
+    // ===== Data + state
+    private List<PantryItem> pantryItems = new();
+
+    // Category filter state
+    private string selectedCategory = "All";
+    private IEnumerable<string> DistinctCategories =>
+        new[] { "All" }.Concat(
+            pantryItems
+                .Select(i => (i.Category ?? "").Trim())
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(c => c)
+        );
+
+    // Search by name (case-insensitive)
+    private string searchTerm = "";
+
+    // Add/Edit modal state
+    private bool showAddItemModal = false;
+    private bool showEditItemModal = false;
+
+    private PantryItem addModel = new PantryItem
+    {
+        Name = "",
+        Category = "",
+        Quantity = 0,
+        Unit = "",             // Unit must be provided; start empty
+        ExpirationDate = null, // Must be provided for validation
+
+        // New for image persistence
+        ImageBlob = null,
+        ImageMime = null
+    };
+
+    private PantryItem editModel = new PantryItem();
+    private int editItemId = 0;
+
+    // Settings: alert days for Expiring tab and expiry color badges
+    private int alertDays = 3;
+
+    // Staged images for add/edit modals (data URLs for preview only)
+    private string? addImageDataUrl = null;
+    private string? editImageDataUrl = null;
+
+    // Expiration helpers
+    private static int DaysUntil(DateTime? date)
+    {
+        if (!date.HasValue) return int.MaxValue;
+        var today = DateTime.Today;
+        return (date.Value.Date - today).Days;
+    }
+
+    private static bool IsExpired(DateTime? date) => DaysUntil(date) < 0;
+
+    private bool IsExpiringSoon(DateTime? date)
+    {
+        var days = DaysUntil(date);
+        return days >= 0 && days <= alertDays;
+    }
+
+    private string ExpiryClass(PantryItem item)
+    {
+        var days = DaysUntil(item.ExpirationDate);
+        if (days < 0) return "expiry-expired";
+        if (days <= alertDays) return "expiry-soon";
+        return "expiry-fresh";
+    }
+
+    // Category + Expiration-aware + Name search filtering:
+    // 1) Filter by selectedCategory (except "All")
+    // 2) Filter by searchTerm on Name (contains, case-insensitive)
+    // 3) Sort: non-expired first, then by Category, then Name
+    private IEnumerable<PantryItem> FilteredSortedPantryItems =>
+        pantryItems
+            .Where(i => selectedCategory == "All" ||
+                        string.Equals(i.Category?.Trim() ?? "", selectedCategory, StringComparison.OrdinalIgnoreCase))
+            .Where(i => string.IsNullOrWhiteSpace(searchTerm) ||
+                        (i.Name ?? "").IndexOf(searchTerm, StringComparison.OrdinalIgnoreCase) >= 0)
+            .OrderBy(i => IsExpired(i.ExpirationDate) ? 1 : 0)
+            .ThenBy(i => (i.Category ?? "~").Trim())
+            .ThenBy(i => (i.Name ?? "~").Trim());
+
+    protected override async Task OnInitializedAsync()
+    {
+        pantryItems = await PantryService.GetAllAsync();
+    }
+
+    // ===== CRUD (strict validation)
+    private bool IsAddValid =>
+        !string.IsNullOrWhiteSpace(addModel.Name) &&
+        !string.IsNullOrWhiteSpace(addModel.Category) &&
+        addModel.Quantity > 0 &&
+        !string.IsNullOrWhiteSpace(addModel.Unit) &&
+        addModel.ExpirationDate.HasValue;
+
+    private async Task SaveNewItemAsync()
+    {
+        if (!IsAddValid) return;
+
+        var newItem = new PantryItem
+        {
+            Name = addModel.Name.Trim(),
+            Category = addModel.Category.Trim(),
+            Quantity = addModel.Quantity,
+            Unit = addModel.Unit.Trim(),
+            ExpirationDate = addModel.ExpirationDate,
+
+            // Persist staged image
+            ImageBlob = addModel.ImageBlob,
+            ImageMime = addModel.ImageMime
+        };
+
+        await PantryService.AddAsync(newItem);
+
+        pantryItems = await PantryService.GetAllAsync();
+
+        // Reset add modal state
+        addModel = new PantryItem { Name = "", Category = "", Quantity = 0, Unit = "", ExpirationDate = null, ImageBlob = null, ImageMime = null };
+        addImageDataUrl = null;
+        showAddItemModal = false;
+    }
+
+    private void OpenEdit(PantryItem item)
+    {
+        editItemId = item.Id;
+        editModel = new PantryItem
+        {
+            Id = item.Id,
+            Name = item.Name,
+            Category = item.Category,
+            Quantity = item.Quantity,
+            Unit = item.Unit,
+            ExpirationDate = item.ExpirationDate,
+
+            // Existing image blob+mimetype carried into edit
+            ImageBlob = item.ImageBlob,
+            ImageMime = item.ImageMime
+        };
+
+        // Build preview data URL from blob (if present)
+        editImageDataUrl = BuildDataUrl(editModel.ImageBlob, editModel.ImageMime);
+        showEditItemModal = true;
+    }
+
+    private bool IsEditValid =>
+        editItemId > 0 &&
+        !string.IsNullOrWhiteSpace(editModel.Name) &&
+        !string.IsNullOrWhiteSpace(editModel.Category) &&
+        editModel.Quantity > 0 &&
+        !string.IsNullOrWhiteSpace(editModel.Unit) &&
+        editModel.ExpirationDate.HasValue;
+
+    private async Task SaveEditItemAsync()
+    {
+        if (!IsEditValid) return;
+
+        editModel.Name = editModel.Name.Trim();
+        editModel.Category = editModel.Category.Trim();
+        editModel.Unit = editModel.Unit.Trim();
+
+        // ImageBlob/ImageMime already updated by OnEditImageSelected when user chooses a photo
+        await PantryService.UpdateAsync(editModel);
+
+        pantryItems = await PantryService.GetAllAsync();
+        showEditItemModal = false;
+    }
+
+    private async Task RemoveItemAsync(int id)
+    {
+        await PantryService.DeleteAsync(id);
+        pantryItems = await PantryService.GetAllAsync();
+    }
+
+    private void SetCategory(string cat)
+    {
+        selectedCategory = cat;
+    }
+
+    // ===== Image helpers =====
+
+    // Convert stored blob+mimetype to data URL; fallback to 1x1 transparent gif
+    private string GetItemImage(PantryItem item)
+    {
+        var url = BuildDataUrl(item.ImageBlob, item.ImageMime);
+        if (!string.IsNullOrWhiteSpace(url)) return url;
+
+        // Fallback placeholder (transparent) so background-image style remains valid
+        return "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+    }
+
+    private async Task OnAddImageSelected(InputFileChangeEventArgs e)
+    {
+        // Read bytes from file and store into addModel.ImageBlob + set preview
+        var (bytes, mime) = await ReadBytesAsync(e.File);
+        addModel.ImageBlob = bytes;
+        addModel.ImageMime = string.IsNullOrWhiteSpace(mime) ? "image/png" : mime;
+        addImageDataUrl = BuildDataUrl(addModel.ImageBlob, addModel.ImageMime);
+        StateHasChanged();
+    }
+
+    private async Task OnEditImageSelected(InputFileChangeEventArgs e)
+    {
+        var (bytes, mime) = await ReadBytesAsync(e.File);
+        editModel.ImageBlob = bytes;
+        editModel.ImageMime = string.IsNullOrWhiteSpace(mime) ? "image/png" : mime;
+        editImageDataUrl = BuildDataUrl(editModel.ImageBlob, editModel.ImageMime);
+        StateHasChanged();
+    }
+
+    private static async Task<(byte[]? bytes, string? mime)> ReadBytesAsync(IBrowserFile file)
+    {
+        if (file is null) return (null, null);
+        // Limit to ~6MB for large images per your instruction
+        using var stream = file.OpenReadStream(6 * 1024 * 1024);
+        using var ms = new MemoryStream();
+        await stream.CopyToAsync(ms);
+        return (ms.ToArray(), file.ContentType);
+    }
+
+    private static string? BuildDataUrl(byte[]? bytes, string? mime)
+    {
+        if (bytes is null || bytes.Length == 0) return null;
+        var m = string.IsNullOrWhiteSpace(mime) ? "image/png" : mime!;
+        var b64 = Convert.ToBase64String(bytes);
+        return $"data:{m};base64,{b64}";
     }
 }
 
@@ -109,46 +341,54 @@
     <section id="pantry" class="p-6 sm:p-6 lg:p-8">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">My Pantry</h2>
-            <div class="flex space-x-2" role="group" aria-label="Pantry actions">
-                <button class="p-2 rounded-full bg-gray-100" aria-label="Filter items" data-action="toast" data-text="Filter (mock)">
-                    <i class="bi bi-funnel" aria-hidden="true"></i>
-                </button>
-                <button class="p-2 rounded-full bg-gray-100" aria-label="Search items" data-action="toast" data-text="Search (mock)">
+            <div class="flex space-x-2 items-center" role="group" aria-label="Pantry actions">
+                <div class="searchbar w-56">
                     <i class="bi bi-search" aria-hidden="true"></i>
-                </button>
-                <button class="p-2 rounded-full bg-indigo-600 text-white" aria-label="Add item" data-action="open-modal" data-target="#add-item-modal">
+                    <input class="search-input"
+                           type="text"
+                           placeholder="Search items..."
+                           @bind="searchTerm"
+                           aria-label="Search pantry items by name">
+                </div>
+                <button class="p-2 rounded-full bg-indigo-600 text-white" aria-label="Add item"
+                        @onclick="() => showAddItemModal = true">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
 
-        <!-- Category Filters -->
+        <!-- Category Filters (functional) -->
         <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Category filters">
-            <button class="chip chip-active" data-action="chip">All</button>
-            <button class="chip" data-action="chip">Produce</button>
-            <button class="chip" data-action="chip">Dairy</button>
-            <button class="chip" data-action="chip">Meat</button>
-            <button class="chip" data-action="chip">Pantry</button>
-            <button class="chip" data-action="chip">Frozen</button>
+            @foreach (var cat in DistinctCategories)
+            {
+                var active = string.Equals(selectedCategory, cat, StringComparison.OrdinalIgnoreCase);
+                <button class="chip @(active ? "chip-active" : "")" @onclick="@(() => SetCategory(cat))">@cat</button>
+            }
         </div>
 
-        <!-- Consolidated Insights (Analytics + Nearby Stores) -->
+        <!-- Consolidated Insights -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" aria-label="Pantry insights">
             <div class="bg-white p-4 rounded-xl shadow-sm">
                 <p class="text-sm text-gray-500">Expiring soon</p>
-                <p class="text-2xl font-bold">2</p>
+                <p class="text-2xl font-bold">
+                    @pantryItems.Count(i => IsExpiringSoon(i.ExpirationDate))
+                </p>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm">
                 <p class="text-sm text-gray-500">Expired</p>
-                <p class="text-2xl font-bold">1</p>
+                <p class="text-2xl font-bold">
+                    @pantryItems.Count(i => IsExpired(i.ExpirationDate))
+                </p>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm">
                 <p class="text-sm text-gray-500">Low stock</p>
-                <p class="text-2xl font-bold">1</p>
+                <p class="text-2xl font-bold">
+                    @pantryItems.Count(i => i.Quantity > 0 && i.Quantity <= 1)
+                </p>
             </div>
         </div>
 
-        <!-- Nearby stores consolidated here -->
+        <!-- Nearby stores -->
         <div class="space-y-3 mb-8" aria-label="Nearby stores">
             <div class="bg-white p-4 rounded-xl shadow-sm">
                 <div class="flex justify-between items-center">
@@ -156,7 +396,7 @@
                         <i class="bi bi-geo-alt-fill text-indigo-600"></i>
                         <div>
                             <h3 class="font-medium">HEB - Portland</h3>
-                            <p class="text-sm text-gray-500">Suggested for Milk, Carrots</p>
+                            <p class="text-sm text-gray-500">Suggested for Milk, Apples</p>
                         </div>
                     </div>
                     <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
@@ -169,7 +409,7 @@
                         <i class="bi bi-geo-alt-fill text-indigo-600"></i>
                         <div>
                             <h3 class="font-medium">Costco - Corpus Christi</h3>
-                            <p class="text-sm text-gray-500">Suggested for Chicken Breast</p>
+                            <p class="text-sm text-gray-500">Suggested for Yogurt</p>
                         </div>
                     </div>
                     <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
@@ -177,9 +417,9 @@
             </div>
         </div>
 
-        <!-- Pantry Items (picture header + nutritional insights on each card) -->
+        <!-- Pantry Items (dynamic) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <!-- Apples -->
+            <!-- Static formatting guides (kept) -->
             <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-fresh">
                 <div class="card-image bg-gray-200" aria-hidden="true"></div>
                 <div class="p-4">
@@ -205,165 +445,148 @@
                 </div>
             </div>
 
-            <!-- Carrots -->
             <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
                 <div class="card-image bg-gray-300" aria-hidden="true"></div>
                 <div class="p-4">
-                    <h3 class="font-medium">Carrots</h3>
-                    <p class="text-sm text-gray-500">200 g • Expires in 2 days</p>
-                    <p class="text-xs text-gray-400">Vitamin A, fiber</p>
-                    <p class="text-xs text-gray-400">Suggestion: HEB • $0.99/200g</p>
+                    <h3 class="font-medium">Yogurt</h3>
+                    <p class="text-sm text-gray-500">2 pcs • Expires in 2 days</p>
+                    <p class="text-xs text-gray-400">Protein, probiotics</p>
+                    <p class="text-xs text-gray-400">Suggestion: Costco • $0.89/pc</p>
                     <div class="insights-box mt-2" aria-live="polite">
                         <div class="flex items-center gap-2">
                             <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
                             <p class="text-sm font-medium">Nutritional insights</p>
                         </div>
-                        <p class="text-xs text-gray-600 mt-1">82 kcal • 1.9g protein • 19g carbs (per 200g raw)</p>
+                        <p class="text-xs text-gray-600 mt-1">120 kcal • 6g protein • 5g fat • 12g carbs (per cup)</p>
                     </div>
                     <div class="flex gap-2 mt-3">
-                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Chicken Stir Fry">
-                            Use in recipe
-                        </button>
-                        <button class="icon-btn" aria-label="Edit Carrots" data-action="open-modal" data-target="#edit-item-modal" data-item="Carrots">
+                        <!-- Removed "Use in recipe" per request -->
+                        <button class="icon-btn" aria-label="Edit Yogurt" data-action="open-modal" data-target="#edit-item-modal" data-item="Yogurt">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
-                        <button class="icon-btn" aria-label="Remove Carrots" data-action="toast" data-text="Removed Carrots (mock)">
+                        <button class="icon-btn" aria-label="Remove Yogurt" data-action="toast" data-text="Removed Yogurt (mock)">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Milk -->
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
-                <div class="card-image bg-gray-200" aria-hidden="true"></div>
-                <div class="p-4">
-                    <h3 class="font-medium">Milk</h3>
-                    <p class="text-sm text-gray-500">1 L • Expires tomorrow</p>
-                    <p class="text-xs text-gray-400">Protein, calcium</p>
-                    <p class="text-xs text-gray-400">Suggestion: HEB nearby • $2.99/L</p>
-                    <div class="insights-box mt-2" aria-live="polite">
-                        <div class="flex items-center gap-2">
-                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
-                            <p class="text-sm font-medium">Nutritional insights</p>
+            <!-- ===== Dynamic pantry items (filtered + sorted + expiry color) ===== -->
+            @foreach (var item in FilteredSortedPantryItems)
+            {
+                var cls = ExpiryClass(item);
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden @cls">
+                    <div class="card-image bg-gray-200" aria-hidden="true"
+                         style="background-image:url('@GetItemImage(item)')"></div>
+                    <div class="p-4">
+                        <h3 class="font-medium">@item.Name</h3>
+                        <p class="text-sm text-gray-500">
+                            @item.Quantity @item.Unit
+                            @if (item.ExpirationDate is not null)
+                            {
+                                var d = DaysUntil(item.ExpirationDate);
+                                if (d < 0)
+                                {
+                                    <text> • Expired @item.ExpirationDate!.Value.ToShortDateString()</text>
+                                }
+                                else if (d == 0)
+                                {
+                                    <text> • Expires today</text>
+                                }
+                                else
+                                {
+                                    <text> • Expires in @d days</text>
+                                }
+                            }
+                        </p>
+                        <p class="text-xs text-gray-400">@(!string.IsNullOrWhiteSpace(item.Category) ? item.Category : "Uncategorized")</p>
+                        <div class="insights-box mt-2" aria-live="polite">
+                            <div class="flex items-center gap-2">
+                                <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
+                                <p class="text-sm font-medium">Nutritional insights</p>
+                            </div>
+                            <p class="text-xs text-gray-600 mt-1">—</p>
                         </div>
-                        <p class="text-xs text-gray-600 mt-1">640 kcal • 32g protein • 48g fat • 48g carbs (per 1L whole milk)</p>
-                    </div>
-                    <div class="flex gap-2 mt-3">
-                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Cinnamon Oatmeal">
-                            Use in recipe
-                        </button>
-                        <button class="icon-btn" aria-label="Edit Milk" data-action="open-modal" data-target="#edit-item-modal" data-item="Milk">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Milk" data-action="toast" data-text="Removed Milk (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
+                        <div class="flex gap-2 mt-3">
+                            <button class="icon-btn" aria-label="Edit @item.Name" @onclick="@(() => OpenEdit(item))">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            </button>
+                            <button class="icon-btn" aria-label="Remove @item.Name" @onclick="@(() => RemoveItemAsync(item.Id))">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
-
-            <!-- Chicken Breast -->
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-expired">
-                <div class="card-image bg-gray-300" aria-hidden="true"></div>
-                <div class="p-4">
-                    <h3 class="font-medium">Chicken Breast</h3>
-                    <p class="text-sm text-gray-500">500 g • Expired 2 days ago</p>
-                    <p class="text-xs text-gray-400">High-protein, low-fat</p>
-                    <p class="text-xs text-gray-400">Suggestion: Costco • $2.99/lb</p>
-                    <div class="insights-box mt-2" aria-live="polite">
-                        <div class="flex items-center gap-2">
-                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
-                            <p class="text-sm font-medium">Nutritional insights</p>
-                        </div>
-                        <p class="text-xs text-gray-600 mt-1">825 kcal • 155g protein • 19g fat (per 500g raw)</p>
-                    </div>
-                    <div class="flex gap-2 mt-3">
-                        <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium" data-action="toast" data-text="Discarded (mock)">
-                            Discard
-                        </button>
-                        <button class="icon-btn" aria-label="Edit Chicken Breast" data-action="open-modal" data-target="#edit-item-modal" data-item="Chicken Breast">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Chicken Breast" data-action="toast" data-text="Removed Chicken Breast (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
+            }
         </div>
     </section>
 
-    <!-- Add Item Modal (mockup) -->
-    <div id="add-item-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-item-title">
+    <!-- Add Item Modal (strict validation) + image upload -->
+    <div id="add-item-modal" class="modal-backdrop @(showAddItemModal ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="add-item-title">
         <div class="modal-card" role="document">
             <div class="modal-header">
                 <h3 id="add-item-title" class="text-lg font-bold">Add New Item</h3>
-                <button class="icon-btn" aria-label="Close add item modal" data-action="close-modal" data-target="#add-item-modal">
+                <button class="icon-btn" aria-label="Close add item modal" @onclick="() => showAddItemModal = false">
                     <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
                 </button>
             </div>
 
             <div class="modal-body">
                 <div class="flex justify-center">
-                    <button class="photo-btn" aria-label="Add photo" data-action="toast" data-text="Photo add (mock)">
-                        <i class="bi bi-camera text-2xl" aria-hidden="true"></i>
-                        <span class="text-xs mt-2 text-gray-500">Add Photo</span>
-                    </button>
+                    <div class="photo-btn" aria-label="Item photo preview">
+                        @if (!string.IsNullOrEmpty(addImageDataUrl))
+                        {
+                            <img src="@addImageDataUrl" alt="Item photo" style="width:96px;height:96px;border-radius:16px;object-fit:cover;" />
+                        }
+                        else
+                        {
+                            <i class="bi bi-camera text-2xl" aria-hidden="true"></i>
+                            <span class="text-xs mt-2 text-gray-500">Add Photo</span>
+                        }
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label class="label" for="add-item-photo">Item Photo</label>
+                    <InputFile id="add-item-photo" OnChange="OnAddImageSelected" accept="image/*" />
                 </div>
 
                 <div class="form-field">
                     <label class="label" for="item-name">Item Name</label>
-                    <input id="item-name" type="text" class="input" placeholder="e.g. Milk, Apples">
+                    <input id="item-name" type="text" class="input" placeholder="e.g. Milk, Apples" @bind="addModel.Name">
                 </div>
 
-                <!-- Category (with custom option) -->
                 <div class="form-field">
                     <label class="label" for="item-category">Category</label>
-                    <select id="item-category" class="input" aria-label="Select category">
-                        <option>Select category</option>
-                        <option>Produce</option>
-                        <option>Dairy</option>
-                        <option>Meat</option>
-                        <option>Pantry</option>
-                        <option>Frozen</option>
-                        <option value="custom-category">Add custom category…</option>
-                    </select>
-                </div>
-                <div class="form-field hidden" id="item-category-custom-wrap">
-                    <label class="label" for="item-category-custom">Custom category</label>
-                    <input id="item-category-custom" type="text" class="input" placeholder="e.g. Beverages">
+                    <input id="item-category" type="text" class="input" placeholder="e.g. Dairy, Produce" @bind="addModel.Category" />
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div class="form-field">
                         <label class="label" for="item-qty">Quantity</label>
-                        <input id="item-qty" type="number" class="input" placeholder="0">
+                        <input id="item-qty" type="number" class="input" placeholder="0" @bind="addModel.Quantity">
                     </div>
                     <div class="form-field">
                         <label class="label" for="item-unit">Unit</label>
-                        <select id="item-unit" class="input" aria-label="Select unit">
-                            <option>pcs</option>
-                            <option>g</option>
-                            <option>kg</option>
-                            <option>ml</option>
-                            <option>L</option>
-                            <option value="custom-unit">Add custom unit…</option>
-                        </select>
+                        <input id="item-unit" type="text" class="input" placeholder="e.g. pcs, g, L" @bind="addModel.Unit" />
                     </div>
-                </div>
-                <div class="form-field hidden" id="item-unit-custom-wrap">
-                    <label class="label" for="item-unit-custom">Custom unit</label>
-                    <input id="item-unit-custom" type="text" class="input" placeholder="e.g. cup, tbsp">
                 </div>
 
                 <div class="form-field">
                     <label class="label" for="item-exp">Expiration Date</label>
-                    <input id="item-exp" type="date" class="input">
+                    <input id="item-exp" type="date" class="input"
+                           @bind="addModel.ExpirationDate"
+                           @bind:format="yyyy-MM-dd">
+                </div>
+
+                <div class="pt-2 text-sm">
+                    @if (!IsAddValid)
+                    {
+                        <div class="text-red-800">Please fill name, category, quantity (>0), unit, and expiration date.</div>
+                    }
                 </div>
 
                 <div class="pt-4">
-                    <button class="primary-btn w-full" aria-label="Save item" data-action="toast" data-text="Item saved (mock)">
+                    <button class="primary-btn w-full" aria-label="Save item" @onclick="SaveNewItemAsync" disabled="@(IsAddValid ? null : true)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Item</span>
                     </button>
@@ -379,69 +602,75 @@
         </div>
     </div>
 
-    <!-- Edit Item Modal (mockup) -->
-    <div id="edit-item-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-item-title">
+    <!-- Edit Item Modal (strict validation) + image change -->
+    <div id="edit-item-modal" class="modal-backdrop @(showEditItemModal ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="edit-item-title">
         <div class="modal-card" role="document">
             <div class="modal-header">
                 <h3 id="edit-item-title" class="text-lg font-bold">Edit Item</h3>
-                <button class="icon-btn" aria-label="Close edit item modal" data-action="close-modal" data-target="#edit-item-modal">
+                <button class="icon-btn" aria-label="Close edit item modal" @onclick="() => showEditItemModal = false">
                     <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
                 </button>
             </div>
 
             <div class="modal-body">
-                <p class="text-sm text-gray-600 mb-3"><strong>Item:</strong> <span id="edit-item-name">Selected</span></p>
+                <p class="text-sm text-gray-600 mb-3"><strong>Item:</strong> <span id="edit-item-name">@editModel?.Name</span></p>
+
+                <div class="flex justify-center mb-3">
+                    @if (!string.IsNullOrEmpty(editImageDataUrl))
+                    {
+                        <img src="@editImageDataUrl" alt="Item photo" style="width:96px;height:96px;border-radius:16px;object-fit:cover;" />
+                    }
+                    else
+                    {
+                        <div class="photo-btn" aria-label="Item photo placeholder">
+                            <i class="bi bi-image text-2xl" aria-hidden="true"></i>
+                            <span class="text-xs mt-2 text-gray-500">No Photo</span>
+                        </div>
+                    }
+                </div>
+                <div class="form-field">
+                    <label class="label" for="edit-item-photo">Change Photo</label>
+                    <InputFile id="edit-item-photo" OnChange="OnEditImageSelected" accept="image/*" />
+                </div>
 
                 <div class="form-field">
                     <label class="label" for="edit-name">Item Name</label>
-                    <input id="edit-name" type="text" class="input" placeholder="e.g. Milk">
+                    <input id="edit-name" type="text" class="input" placeholder="e.g. Milk" @bind="editModel.Name">
                 </div>
 
                 <div class="form-field">
                     <label class="label" for="edit-category">Category</label>
-                    <select id="edit-category" class="input">
-                        <option>Produce</option>
-                        <option>Dairy</option>
-                        <option>Meat</option>
-                        <option>Pantry</option>
-                        <option>Frozen</option>
-                        <option value="custom-category">Add custom category…</option>
-                    </select>
-                </div>
-                <div class="form-field hidden" id="edit-category-custom-wrap">
-                    <label class="label" for="edit-category-custom">Custom category</label>
-                    <input id="edit-category-custom" type="text" class="input" placeholder="e.g. Beverages">
+                    <input id="edit-category" type="text" class="input" placeholder="e.g. Dairy" @bind="editModel.Category" />
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div class="form-field">
                         <label class="label" for="edit-qty">Quantity</label>
-                        <input id="edit-qty" type="number" class="input" placeholder="0">
+                        <input id="edit-qty" type="number" class="input" placeholder="0" @bind="editModel.Quantity">
                     </div>
                     <div class="form-field">
                         <label class="label" for="edit-unit">Unit</label>
-                        <select id="edit-unit" class="input">
-                            <option>pcs</option>
-                            <option>g</option>
-                            <option>kg</option>
-                            <option>ml</option>
-                            <option>L</option>
-                            <option value="custom-unit">Add custom unit…</option>
-                        </select>
+                        <input id="edit-unit" type="text" class="input" placeholder="e.g. pcs, g, L" @bind="editModel.Unit" />
                     </div>
-                </div>
-                <div class="form-field hidden" id="edit-unit-custom-wrap">
-                    <label class="label" for="edit-unit-custom">Custom unit</label>
-                    <input id="edit-unit-custom" type="text" class="input" placeholder="e.g. cup, tbsp">
                 </div>
 
                 <div class="form-field">
                     <label class="label" for="edit-exp">Expiration Date</label>
-                    <input id="edit-exp" type="date" class="input">
+                    <input id="edit-exp" type="date" class="input"
+                           @bind="editModel.ExpirationDate"
+                           @bind:format="yyyy-MM-dd">
                 </div>
 
-                <div class="pt-4 flex gap-2">
-                    <button class="primary-btn flex-1" aria-label="Save changes" data-action="toast" data-text="Item updated (mock)">
+                <div class="pt-2 text-sm">
+                    @if (!IsEditValid)
+                    {
+                        <div class="text-red-800">Please fill name, category, quantity (>0), unit, and expiration date.</div>
+                    }
+                </div>
+
+                <!-- Remove delete option per request -->
+                <div class="pt-4">
+                    <button class="primary-btn w-full" aria-label="Save changes" @onclick="SaveEditItemAsync" disabled="@(IsEditValid ? null : true)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Changes</span>
                     </button>
@@ -450,7 +679,7 @@
         </div>
     </div>
 
-    <!-- Shopping List -->
+    <!-- Shopping List (mock) -->
     <section id="shopping" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Shopping List</h2>
@@ -473,7 +702,6 @@
         </div>
 
         <div class="space-y-4">
-            <!-- Auto-tagged items consistent with Pantry -->
             <div class="bg-white p-4 rounded-xl shadow-sm">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
@@ -502,79 +730,28 @@
             <div class="bg-white p-4 rounded-xl shadow-sm">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
-                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Carrots completed" data-action="check">
+                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Yogurt completed" data-action="check">
                             <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
                         </button>
                         <div>
-                            <h3 class="font-medium">Carrots</h3>
+                            <h3 class="font-medium">Yogurt</h3>
                             <p class="text-sm text-gray-500">
-                                200 g <span class="tag">Auto</span>
+                                2 pcs <span class="tag">Auto</span>
                             </p>
                         </div>
                     </div>
                     <div class="flex gap-2">
-                        <button class="icon-btn" aria-label="Edit Carrots" data-action="open-modal" data-target="#edit-shopping-modal"
-                                data-name="Carrots" data-qty="200" data-unit="g" data-category="Produce" data-source="auto">
+                        <button class="icon-btn" aria-label="Edit Yogurt" data-action="open-modal" data-target="#edit-shopping-modal"
+                                data-name="Yogurt" data-qty="2" data-unit="pcs" data-category="Dairy" data-source="auto">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
-                        <button class="icon-btn" aria-label="Remove Carrots" data-action="toast" data-text="Removed Carrots (mock)">
+                        <button class="icon-btn" aria-label="Remove Yogurt" data-action="toast" data-text="Removed Yogurt (mock)">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <div class="bg-white p-4 rounded-xl shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Milk completed" data-action="check">
-                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
-                        </button>
-                        <div>
-                            <h3 class="font-medium">Milk</h3>
-                            <p class="text-sm text-gray-500">
-                                1 L <span class="tag">Auto</span>
-                            </p>
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button class="icon-btn" aria-label="Edit Milk" data-action="open-modal" data-target="#edit-shopping-modal"
-                                data-name="Milk" data-qty="1" data-unit="L" data-category="Dairy" data-source="auto">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Milk" data-action="toast" data-text="Removed Milk (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white p-4 rounded-xl shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Chicken Breast completed" data-action="check">
-                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
-                        </button>
-                        <div>
-                            <h3 class="font-medium">Chicken Breast</h3>
-                            <p class="text-sm text-gray-500">
-                                500 g <span class="tag">Auto</span>
-                            </p>
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button class="icon-btn" aria-label="Edit Chicken Breast" data-action="open-modal" data-target="#edit-shopping-modal"
-                                data-name="Chicken Breast" data-qty="500" data-unit="g" data-category="Meat" data-source="auto">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Chicken Breast" data-action="toast" data-text="Removed Chicken Breast (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Auto-generated from recipes: Apple Cinnamon Oatmeal (Oats, Cinnamon) -->
             <div class="bg-white p-4 rounded-xl shadow-sm">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
@@ -586,7 +763,7 @@
                             <p class="text-sm text-gray-500">
                                 1 cup <span class="tag">Auto (Recipe)</span>
                             </p>
-                            <p class="text-xs text-gray-500">From: Apple Cinnamon Oatmeal</p>
+                            <p class="text-xs text-gray-500">From: Apple Yogurt Parfait</p>
                         </div>
                     </div>
                     <div class="flex gap-2">
@@ -604,76 +781,23 @@
             <div class="bg-white p-4 rounded-xl shadow-sm">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
-                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Cinnamon completed" data-action="check">
+                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Honey completed" data-action="check">
                             <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
                         </button>
                         <div>
-                            <h3 class="font-medium">Cinnamon</h3>
-                            <p class="text-sm text-gray-500">
-                                1 pinch <span class="tag">Auto (Recipe)</span>
-                            </p>
-                            <p class="text-xs text-gray-500">From: Apple Cinnamon Oatmeal</p>
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button class="icon-btn" aria-label="Edit Cinnamon" data-action="open-modal" data-target="#edit-shopping-modal"
-                                data-name="Cinnamon" data-qty="1" data-unit="pinch" data-category="Pantry" data-source="auto">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Cinnamon" data-action="toast" data-text="Removed Cinnamon (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Auto-generated from recipes: Chicken Stir Fry (Soy sauce, Oil) -->
-            <div class="bg-white p-4 rounded-xl shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Soy sauce completed" data-action="check">
-                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
-                        </button>
-                        <div>
-                            <h3 class="font-medium">Soy sauce</h3>
-                            <p class="text-sm text-gray-500">
-                                2 tbsp <span class="tag">Auto (Recipe)</span>
-                            </p>
-                            <p class="text-xs text-gray-500">From: Chicken Stir Fry</p>
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button class="icon-btn" aria-label="Edit Soy sauce" data-action="open-modal" data-target="#edit-shopping-modal"
-                                data-name="Soy sauce" data-qty="2" data-unit="tbsp" data-category="Pantry" data-source="auto">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Soy sauce" data-action="toast" data-text="Removed Soy sauce (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white p-4 rounded-xl shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Oil completed" data-action="check">
-                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
-                        </button>
-                        <div>
-                            <h3 class="font-medium">Oil</h3>
+                            <h3 class="font-medium">Honey</h3>
                             <p class="text-sm text-gray-500">
                                 1 tbsp <span class="tag">Auto (Recipe)</span>
                             </p>
-                            <p class="text-xs text-gray-500">From: Chicken Stir Fry</p>
+                            <p class="text-xs text-gray-500">From: Apple Yogurt Parfait</p>
                         </div>
                     </div>
                     <div class="flex gap-2">
-                        <button class="icon-btn" aria-label="Edit Oil" data-action="open-modal" data-target="#edit-shopping-modal"
-                                data-name="Oil" data-qty="1" data-unit="tbsp" data-category="Pantry" data-source="auto">
+                        <button class="icon-btn" aria-label="Edit Honey" data-action="open-modal" data-target="#edit-shopping-modal"
+                                data-name="Honey" data-qty="1" data-unit="tbsp" data-category="Pantry" data-source="auto">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
-                        <button class="icon-btn" aria-label="Remove Oil" data-action="toast" data-text="Removed Oil (mock)">
+                        <button class="icon-btn" aria-label="Remove Honey" data-action="toast" data-text="Removed Honey (mock)">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -682,7 +806,7 @@
         </div>
     </section>
 
-    <!-- Add Shopping Item Modal (mockup) -->
+    <!-- Add Shopping Item Modal (mockup retained) -->
     <div id="add-shopping-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-shopping-title">
         <div class="modal-card" role="document">
             <div class="modal-header">
@@ -698,7 +822,6 @@
                     <input id="shop-name" type="text" class="input" placeholder="e.g. Eggs">
                 </div>
 
-                <!-- Category (with custom option) -->
                 <div class="form-field">
                     <label class="label" for="shop-category">Category</label>
                     <select id="shop-category" class="input">
@@ -757,7 +880,7 @@
         </div>
     </div>
 
-    <!-- Edit Shopping Item Modal (mockup) -->
+    <!-- Edit Shopping Item Modal (mockup retained) -->
     <div id="edit-shopping-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-shopping-title">
         <div class="modal-card" role="document">
             <div class="modal-header">
@@ -773,7 +896,6 @@
                     <input id="edit-shop-name" type="text" class="input" placeholder="e.g. Eggs">
                 </div>
 
-                <!-- Category (with custom option) -->
                 <div class="form-field">
                     <label class="label" for="edit-shop-category">Category</label>
                     <select id="edit-shop-category" class="input">
@@ -835,18 +957,17 @@
         </div>
     </div>
 
-    <!-- Recipe Suggestions -->
+    <!-- Recipe Suggestions (mock) -->
     <section id="recipes" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Recipe Ideas</h2>
-            <div class="text-sm text-gray-500">Prioritizing items nearing expiration</div>
+            <div class="text-sm text-gray-500">Prioritizing items nearing expiration (non-expired only)</div>
         </div>
 
-        <!-- AI prompter to regenerate recipe list -->
         <div class="bg-white p-4 rounded-xl shadow-sm mb-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:gap-3">
                 <label for="recipe-prompt" class="sr-only">AI recipe prompt</label>
-                <input id="recipe-prompt" type="text" class="input flex-1" placeholder="Describe what you want (e.g., quick dinners using expiring items)">
+                <input id="recipe-prompt" type="text" class="input flex-1" placeholder="Describe what you want (e.g., quick breakfasts using apples)">
                 <div class="flex gap-2 mt-3 sm:mt-0">
                     <button class="secondary-btn" data-action="toast" data-text="Regenerated using all pantry (mock)">Regenerate from all pantry</button>
                     <button class="primary-btn" data-action="toast" data-text="Regenerated using expiring items (mock)">Regenerate from expiring</button>
@@ -855,63 +976,52 @@
             <p class="text-xs text-gray-500 mt-2">Mock AI prompter: no real generation. Buttons will refresh suggestions (mock).</p>
         </div>
 
-        <!-- Favorites filter (mock) -->
-        <div class="flex items-center gap-2 mb-4">
-            <label class="toggle">
-                <input type="checkbox" id="favorites-only" class="toggle-checkbox" />
-                <span class="toggle-label" aria-hidden="true"></span>
-            </label>
-            <span class="text-sm">Show favorites only</span>
-        </div>
-
         <div class="grid grid-cols-1 gap-5">
-            <!-- Apple Cinnamon Oatmeal -->
             <div class="bg-white rounded-xl shadow-sm overflow-hidden">
                 <div class="card-image bg-gray-200 relative" aria-hidden="true">
                     <div class="badge-time">
                         <i class="bi bi-clock text-amber-500 mr-1" aria-hidden="true"></i>
-                        <span>25 mins</span>
+                        <span>10 mins</span>
                     </div>
-                    <button class="favorite-btn" data-action="toast" data-text="Added to favorites (mock)" aria-label="Favorite Apple Cinnamon Oatmeal">
+                    <button class="favorite-btn" data-action="toast" data-text="Added to favorites (mock)" aria-label="Favorite Apple Yogurt Parfait">
                         <i class="bi bi-heart"></i>
                     </button>
                 </div>
                 <div class="p-4">
-                    <h3 class="font-bold text-lg mb-2">Apple Cinnamon Oatmeal</h3>
-                    <p class="text-gray-600 text-sm mb-3">Warm oatmeal with apples and milk.</p>
+                    <h3 class="font-bold text-lg mb-2">Apple Yogurt Parfait</h3>
+                    <p class="text-gray-600 text-sm mb-3">Layered apples, yogurt, oats, and honey.</p>
                     <div class="flex justify-between items-center">
                         <div class="flex gap-2">
                             <span class="tag">Breakfast</span>
                         </div>
                         <div class="flex gap-2">
-                            <button class="secondary-btn text-sm" aria-label="Save Apple Cinnamon Oatmeal" data-action="toast" data-text="Recipe saved (mock)">Save</button>
-                            <button class="primary-btn text-sm" aria-label="View Apple Cinnamon Oatmeal" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Cinnamon Oatmeal">View</button>
+                            <button class="secondary-btn text-sm" aria-label="Save Apple Yogurt Parfait" data-action="toast" data-text="Recipe saved (mock)">Save</button>
+                            <button class="primary-btn text-sm" aria-label="View Apple Yogurt Parfait" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Yogurt Parfait">View</button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Chicken Stir Fry -->
             <div class="bg-white rounded-xl shadow-sm overflow-hidden">
                 <div class="card-image bg-gray-300 relative" aria-hidden="true">
                     <div class="badge-time">
                         <i class="bi bi-clock text-amber-500 mr-1" aria-hidden="true"></i>
-                        <span>40 mins</span>
+                        <span>15 mins</span>
                     </div>
-                    <button class="favorite-btn" data-action="toast" data-text="Added to favorites (mock)" aria-label="Favorite Chicken Stir Fry">
+                    <button class="favorite-btn" data-action="toast" data-text="Added to favorites (mock)" aria-label="Favorite Milk Toast">
                         <i class="bi bi-heart"></i>
                     </button>
                 </div>
                 <div class="p-4">
-                    <h3 class="font-bold text-lg mb-2">Chicken Stir Fry</h3>
-                    <p class="text-gray-600 text-sm mb-3">Quick stir fry with chicken and carrots.</p>
+                    <h3 class="font-bold text-lg mb-2">Milk Toast</h3>
+                    <p class="text-gray-600 text-sm mb-3">Warm milk poured over toasted bread with cinnamon.</p>
                     <div class="flex justify-between items-center">
                         <div class="flex gap-2">
-                            <span class="tag">Dinner</span>
+                            <span class="tag">Snack</span>
                         </div>
                         <div class="flex gap-2">
-                            <button class="secondary-btn text-sm" aria-label="Save Chicken Stir Fry" data-action="toast" data-text="Recipe saved (mock)">Save</button>
-                            <button class="primary-btn text-sm" aria-label="View Chicken Stir Fry" data-action="open-modal" data-target="#recipe-modal" data-recipe="Chicken Stir Fry">View</button>
+                            <button class="secondary-btn text-sm" aria-label="Save Milk Toast" data-action="toast" data-text="Recipe saved (mock)">Save</button>
+                            <button class="primary-btn text-sm" aria-label="View Milk Toast" data-action="open-modal" data-target="#recipe-modal" data-recipe="Milk Toast">View</button>
                         </div>
                     </div>
                 </div>
@@ -919,7 +1029,7 @@
         </div>
     </section>
 
-    <!-- Recipe Modal (mockup) -->
+    <!-- Recipe Modal (mockup retained) -->
     <div id="recipe-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title">
         <div class="modal-card" role="document">
             <div class="modal-header">
@@ -937,7 +1047,6 @@
                     <li>Ingredient — qty unit</li>
                 </ul>
 
-                <!-- Nutritional section (mock) -->
                 <h4 class="font-medium mb-2">Nutritional insights</h4>
                 <p class="text-xs text-gray-600 mb-4" id="recipe-nutrition">—</p>
 
@@ -949,83 +1058,41 @@
         </div>
     </div>
 
-    <!-- Expiring Soon -->
+    <!-- Expiring Soon (non-expired only, based on alertDays; expired removed) -->
     <section id="expiring" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Expiring Soon</h2>
-            <div class="text-sm text-gray-500">2 item(s) expiring soon • 1 expired</div>
+            <div class="text-sm text-gray-500">
+                @pantryItems.Count(i => IsExpiringSoon(i.ExpirationDate)) item(s) expiring soon
+            </div>
         </div>
 
-        <!-- Expiring items -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
-                <div class="card-image bg-gray-300" aria-hidden="true"></div>
-                <div class="p-4">
-                    <h3 class="font-medium">Carrots</h3>
-                    <p class="text-sm text-gray-500">200 g • Expires in 2 days</p>
-                    <div class="insights-box mt-2" aria-live="polite">
-                        <div class="flex items-center gap-2">
-                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
-                            <p class="text-sm font-medium">Nutritional insights</p>
+            @foreach (var item in pantryItems.Where(i => IsExpiringSoon(i.ExpirationDate) && !IsExpired(i.ExpirationDate)))
+            {
+                var days = DaysUntil(item.ExpirationDate);
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
+                    <div class="card-image bg-gray-300" aria-hidden="true"
+                         style="background-image:url('@GetItemImage(item)')"></div>
+                    <div class="p-4">
+                        <h3 class="font-medium">@item.Name</h3>
+                        <p class="text-sm text-gray-500">@item.Quantity @item.Unit • Expires in @days day@(days == 1 ? "" : "s")</p>
+                        <div class="insights-box mt-2" aria-live="polite">
+                            <div class="flex items-center gap-2">
+                                <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
+                                <p class="text-sm font-medium">Nutritional insights</p>
+                            </div>
+                            <p class="text-xs text-gray-600 mt-1">—</p>
                         </div>
-                        <p class="text-xs text-gray-600 mt-1">82 kcal • 1.9g protein • 19g carbs (per 200g)</p>
-                    </div>
-                    <div class="flex gap-2 mt-3">
-                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Chicken Stir Fry">
-                            Use in recipe
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Carrots" data-action="toast" data-text="Removed Carrots (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
+                        <div class="flex gap-2 mt-3">
+                            <!-- Removed "Use in recipe" per request -->
+                            <button class="icon-btn" aria-label="Remove @item.Name" @onclick="@(() => RemoveItemAsync(item.Id))">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
-
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
-                <div class="card-image bg-gray-200" aria-hidden="true"></div>
-                <div class="p-4">
-                    <h3 class="font-medium">Milk</h3>
-                    <p class="text-sm text-gray-500">1 L • Expires tomorrow</p>
-                    <div class="insights-box mt-2" aria-live="polite">
-                        <div class="flex items-center gap-2">
-                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
-                            <p class="text-sm font-medium">Nutritional insights</p>
-                        </div>
-                        <p class="text-xs text-gray-600 mt-1">640 kcal • 32g protein • 48g fat • 48g carbs (per 1L whole)</p>
-                    </div>
-                    <div class="flex gap-2 mt-3">
-                        <button class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-sm font-medium" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Cinnamon Oatmeal">
-                            Use in recipe
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Milk" data-action="toast" data-text="Removed Milk (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-expired">
-                <div class="card-image bg-gray-300" aria-hidden="true"></div>
-                <div class="p-4">
-                    <h3 class="font-medium">Chicken Breast</h3>
-                    <p class="text-sm text-gray-500">500 g • Expired 2 days ago</p>
-                    <div class="insights-box mt-2" aria-live="polite">
-                        <div class="flex items-center gap-2">
-                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
-                            <p class="text-sm font-medium">Nutritional insights</p>
-                        </div>
-                        <p class="text-xs text-gray-600 mt-1">825 kcal • 155g protein • 19g fat (per 500g raw)</p>
-                    </div>
-                    <div class="flex gap-2 mt-3">
-                        <button class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium" data-action="toast" data-text="Discarded (mock)">
-                            Discard
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Chicken Breast" data-action="toast" data-text="Removed Chicken Breast (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
+            }
         </div>
     </section>
 
@@ -1048,41 +1115,16 @@
 
         <div class="space-y-6">
             <div class="bg-white p-5 rounded-xl shadow-sm">
-                <h3 class="font-medium mb-4">Account</h3>
-                <div class="space-y-4">
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <p class="font-medium">John Doe</p>
-                            <p class="text-sm text-gray-500">john@example.com</p>
-                        </div>
-                        <button class="icon-btn" aria-label="Edit account" data-action="toast" data-text="Edit account (mock)">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                    </div>
-
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <p class="font-medium">Family Plan</p>
-                            <p class="text-sm text-gray-500">4 members</p>
-                        </div>
-                        <button class="icon-btn" aria-label="Manage plan" data-action="toast" data-text="Manage plan (mock)">
-                            <i class="bi bi-gear-fill" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white p-5 rounded-xl shadow-sm">
                 <h3 class="font-medium mb-4">Preferences</h3>
                 <div class="space-y-4">
                     <div class="flex justify-between items-center">
                         <div>
                             <p class="font-medium">Expiration Alerts</p>
-                            <p class="text-sm text-gray-500"><span id="alert-days-text">3</span> days before expiry</p>
+                            <p class="text-sm text-gray-500"><span id="alert-days-text">@alertDays</span> day@(alertDays == 1 ? "" : "s") before expiry</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <label for="alert-days" class="sr-only">Alert days</label>
-                            <input id="alert-days" type="number" min="0" max="30" class="input w-20" value="3" />
+                            <input id="alert-days" type="number" min="0" max="30" class="input w-20" @bind="alertDays" />
                             <button class="secondary-btn" data-action="open-modal" data-target="#notification-modal">Advanced</button>
                         </div>
                     </div>
@@ -1099,7 +1141,7 @@
                 </div>
             </div>
 
-            <!-- Admin Settings (mockup, unhidden) -->
+            <!-- Admin Settings (mockup) -->
             <div class="bg-white p-5 rounded-xl shadow-sm">
                 <h3 class="font-medium mb-4">Admin Settings</h3>
                 <div class="space-y-4">
@@ -1165,7 +1207,7 @@
 </main>
 
 <!-- Floating Action Button (Pantry quick-add) -->
-<button class="fab" aria-label="Add new item" data-action="open-modal" data-target="#add-item-modal">
+<button class="fab" aria-label="Add new item" @onclick="() => showAddItemModal = true">
     <i class="bi bi-plus-lg text-xl" aria-hidden="true"></i>
 </button>
 
@@ -1211,7 +1253,7 @@
         <div class="modal-body">
             <div class="form-field">
                 <label class="label" for="notif-exp-days">Expiration alerts</label>
-                <input id="notif-exp-days" type="number" min="0" max="30" class="input" placeholder="Days before" value="3">
+                <input id="notif-exp-days" type="number" min="0" max="30" class="input" placeholder="Days before" value="@alertDays" />
             </div>
             <div class="form-field">
                 <label class="label" for="notif-low-stock">Low stock alerts</label>
@@ -1236,7 +1278,7 @@
     </div>
 </div>
 
-<!-- Scripts: mockup behaviors -->
+<!-- Scripts: mockup behaviors (retained, updated for recipes + edit modal context) -->
 <script>
     (function () {
         // ===== Tab switching: use data-route to avoid Blazor routing =====
@@ -1270,14 +1312,6 @@
         // Initial state
         showSection('#pantry');
 
-        // ===== Chips (category filter visual-only) =====
-        document.querySelectorAll('[data-action="chip"]').forEach(chip => {
-            chip.addEventListener('click', function () {
-                document.querySelectorAll('[data-action="chip"]').forEach(c => c.classList.remove('chip-active'));
-                this.classList.add('chip-active');
-            });
-        });
-
         // ===== Toggle check (visual-only) =====
         document.querySelectorAll('[data-action="check"]').forEach(button => {
             button.addEventListener('click', function () {
@@ -1307,15 +1341,6 @@
             });
         });
 
-        // ===== Update alert-days text live =====
-        const alertDaysInput = document.getElementById('alert-days');
-        const alertDaysText = document.getElementById('alert-days-text');
-        if (alertDaysInput && alertDaysText) {
-            alertDaysInput.addEventListener('input', function () {
-                alertDaysText.textContent = this.value || '0';
-            });
-        }
-
         // ===== Toast helper =====
         function showToast(text) {
             const toast = document.getElementById('toast');
@@ -1330,61 +1355,14 @@
             }, 1500);
         }
 
-        // ===== Helpers: custom category/unit reveal =====
-        function bindCustomSelectors(modalEl) {
-            if (!modalEl) return;
-
-            // Category select reveal
-            const catSelects = modalEl.querySelectorAll('select[id$="category"], select[id$="shop-category"], select[id="edit-category"]');
-            catSelects.forEach(sel => {
-                sel.addEventListener('change', function () {
-                    const val = this.value;
-                    let wrapId = null;
-                    if (this.id === 'item-category') wrapId = 'item-category-custom-wrap';
-                    else if (this.id === 'edit-category') wrapId = 'edit-category-custom-wrap';
-                    else if (this.id === 'shop-category') wrapId = 'shop-category-custom-wrap';
-                    else if (this.id === 'edit-shop-category') wrapId = 'edit-shop-category-custom-wrap';
-                    const wrap = wrapId ? modalEl.querySelector('#' + wrapId) : null;
-                    if (wrap) {
-                        if (val === 'custom-category') {
-                            wrap.classList.remove('hidden');
-                        } else {
-                            wrap.classList.add('hidden');
-                        }
-                    }
-                });
-            });
-
-            // Unit select reveal
-            const unitSelects = modalEl.querySelectorAll('select[id$="unit"], select[id$="shop-unit"], select[id="edit-unit"]');
-            unitSelects.forEach(sel => {
-                sel.addEventListener('change', function () {
-                    const val = this.value;
-                    let wrapId = null;
-                    if (this.id === 'item-unit') wrapId = 'item-unit-custom-wrap';
-                    else if (this.id === 'edit-unit') wrapId = 'edit-unit-custom-wrap';
-                    else if (this.id === 'shop-unit') wrapId = 'shop-unit-custom-wrap';
-                    else if (this.id === 'edit-shop-unit') wrapId = 'edit-shop-unit-custom-wrap';
-                    const wrap = wrapId ? modalEl.querySelector('#' + wrapId) : null;
-                    if (wrap) {
-                        if (val === 'custom-unit') {
-                            wrap.classList.remove('hidden');
-                        } else {
-                            wrap.classList.add('hidden');
-                        }
-                    }
-                });
-            });
-        }
-
-        // ===== Open/Close modals and set contextual data =====
+        // ===== Open/Close modals and set contextual data (mock behavior retained) =====
         document.querySelectorAll('[data-action="open-modal"]').forEach(btn => {
             btn.addEventListener('click', function () {
                 const targetSel = this.getAttribute('data-target');
                 const modal = document.querySelector(targetSel);
                 if (!modal) return;
 
-                // Context for edit-item
+                // Context for edit-item (mock static examples)
                 const itemName = this.getAttribute('data-item');
                 if (itemName && targetSel === '#edit-item-modal') {
                     const span = modal.querySelector('#edit-item-name');
@@ -1403,26 +1381,25 @@
                     const nutr = modal.querySelector('#recipe-nutrition');
                     if (title) title.textContent = recipeName;
                     if (desc && meta && ing && nutr) {
-                        if (recipeName === 'Apple Cinnamon Oatmeal') {
-                            desc.textContent = 'Warm oatmeal with apples and milk.';
-                            meta.textContent = 'Cook time: 25 mins • Servings: 1';
+                        if (recipeName === 'Apple Yogurt Parfait') {
+                            desc.textContent = 'Layered apples, yogurt, oats, and honey.';
+                            meta.textContent = 'Cook time: 10 mins • Servings: 1';
                             ing.innerHTML = `
-                                <li>Apples — 2 pcs</li>
-                                <li>Milk — 0.5 L</li>
-                                <li>Oats — 1 cup</li>
+                                <li>Apples — 1 pc</li>
+                                <li>Yogurt — 1 cup</li>
+                                <li>Oats — 1/4 cup</li>
+                                <li>Honey — 1 tbsp</li>
+                            `;
+                            nutr.textContent = 'Approx. 280 kcal • 10g protein • 6g fat • 45g carbs (mock).';
+                        } else if (recipeName === 'Milk Toast') {
+                            desc.textContent = 'Warm milk poured over toasted bread with cinnamon.';
+                            meta.textContent = 'Cook time: 15 mins • Servings: 1';
+                            ing.innerHTML = `
+                                <li>Milk — 0.25 L</li>
+                                <li>Bread — 2 slices</li>
                                 <li>Cinnamon — pinch</li>
                             `;
-                            nutr.textContent = 'Approx. 320 kcal • 12g protein • 8g fat • 52g carbs (mock).';
-                        } else if (recipeName === 'Chicken Stir Fry') {
-                            desc.textContent = 'Quick stir fry with chicken and carrots.';
-                            meta.textContent = 'Cook time: 40 mins • Servings: 1';
-                            ing.innerHTML = `
-                                <li>Chicken Breast — 250 g</li>
-                                <li>Carrots — 100 g</li>
-                                <li>Soy sauce — 2 tbsp</li>
-                                <li>Oil — 1 tbsp</li>
-                            `;
-                            nutr.textContent = 'Approx. 450 kcal • 45g protein • 18g fat • 25g carbs (mock).';
+                            nutr.textContent = 'Approx. 220 kcal • 9g protein • 6g fat • 30g carbs (mock).';
                         } else {
                             desc.textContent = 'Recipe details unavailable (mock).';
                             meta.textContent = 'Cook time: — mins • Servings: 1';
@@ -1432,7 +1409,7 @@
                     }
                 }
 
-                // Context for edit-shopping
+                // Context for edit-shopping (mock static examples)
                 if (targetSel === '#edit-shopping-modal') {
                     const name = this.getAttribute('data-name') || '';
                     const qty = this.getAttribute('data-qty') || '';
@@ -1489,9 +1466,6 @@
                     }
                 }
 
-                // Bind custom selectors in the opened modal
-                bindCustomSelectors(modal);
-
                 modal.classList.remove('hidden');
             });
         });
@@ -1512,20 +1486,6 @@
                 showToast(text);
             });
         });
-
-        // Bind custom selectors for static modals on load
-        bindCustomSelectors(document.getElementById('add-item-modal'));
-        bindCustomSelectors(document.getElementById('edit-item-modal'));
-        bindCustomSelectors(document.getElementById('add-shopping-modal'));
-        bindCustomSelectors(document.getElementById('edit-shopping-modal'));
-
-        // ===== Favorites filter (visual-only) =====
-        const favToggle = document.getElementById('favorites-only');
-        if (favToggle) {
-            favToggle.addEventListener('change', function () {
-                showToast(this.checked ? 'Showing favorites (mock)' : 'Showing all recipes (mock)');
-            });
-        }
 
         // ===== Keyboard shortcuts (mock): Alt+P to pantry, Alt+S to shopping =====
         document.addEventListener('keydown', function (e) {
