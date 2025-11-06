@@ -1,44 +1,71 @@
-﻿using SQLite;
+﻿using System;
+using System.Net.Sockets;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
 
 namespace PantryPal.Services
 {
     public class DatabaseService
     {
-        private readonly SQLiteAsyncConnection _db;
+        private readonly IConfiguration _config;
 
-        public DatabaseService()
+        public DatabaseService(IConfiguration config)
         {
-            var dbPath = Path.Combine(FileSystem.AppDataDirectory, "pantrypal.db3");
-            _db = new SQLiteAsyncConnection(dbPath);
-        }
-
-        public async Task InitializeAsync()
-        {
-            await _db.CreateTableAsync<TestRecord>();
+            _config = config;
         }
 
         public async Task<string> TestConnectionAsync()
         {
+            var connString = _config.GetConnectionString("pantrypal-db") ?? "";
+            var host = ParseHost(connString);
+            var dbName = ParseDatabaseName(connString);
+
             try
             {
-                await InitializeAsync();
-                var record = new TestRecord { Message = "Hello from SQLite" };
-                await _db.InsertAsync(record);
+                using var client = new TcpClient();
+                await client.ConnectAsync(host, 1433); // Azure SQL default port
 
-                var count = await _db.Table<TestRecord>().CountAsync();
-                return $"✅ SQLite available. Records: {count}";
+                return $"✅ Reachable Azure SQL host.\n" +
+                       $"• Host: {host}\n" +
+                       $"• Database: {dbName}\n" +
+                       $"• Port: 1433";
             }
             catch (Exception ex)
             {
-                return $"❌ SQLite error: {ex.Message}";
+                return $"❌ Could not reach Azure SQL host.\n" +
+                       $"• Host: {host}\n" +
+                       $"• Database: {dbName}\n" +
+                       $"• Error: {ex.Message}";
             }
         }
 
-        private class TestRecord
+        private static string ParseDatabaseName(string connString)
         {
-            [PrimaryKey, AutoIncrement]
-            public int Id { get; set; }
-            public string Message { get; set; } = "";
+            var marker = "Initial Catalog=";
+            var i = connString.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (i < 0) return "Unknown";
+            i += marker.Length;
+            var j = connString.IndexOf(';', i);
+            return (j > i) ? connString.Substring(i, j - i) : connString.Substring(i);
+        }
+
+        private static string ParseHost(string connString)
+        {
+            var marker = "Server=";
+            var i = connString.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (i < 0) return "Unknown";
+            i += marker.Length;
+            var j = connString.IndexOf(';', i);
+            var raw = (j > i) ? connString.Substring(i, j - i) : connString.Substring(i);
+            raw = raw.Trim();
+
+            if (raw.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase))
+                raw = raw.Substring(4);
+
+            var comma = raw.IndexOf(',');
+            if (comma >= 0) raw = raw.Substring(0, comma);
+
+            return raw;
         }
     }
 }

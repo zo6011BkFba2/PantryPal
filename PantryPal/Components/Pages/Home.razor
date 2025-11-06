@@ -39,17 +39,6 @@
             <button class="secondary-btn w-full" data-action="open-modal" data-target="#login-modal" aria-label="Open login">
                 <i class="bi bi-person"></i><span>Login</span>
             </button>
-
-            <!-- Database Test (real) -->
-            <button class="secondary-btn w-full" @onclick="RunTest">
-                <i class="bi bi-plug"></i><span>Test Connection</span>
-            </button>
-            @if (!string.IsNullOrEmpty(message))
-            {
-                <div class="mt-2 text-sm @(message.Contains("✅") ? "text-green-600" : "text-red-600")">
-                    @message
-                </div>
-            }
         </div>
 
         <nav class="space-y-2" role="navigation" aria-label="Desktop sections">
@@ -67,12 +56,6 @@
             </a>
             <a href="javascript:void(0)" data-route="#settings" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Settings">
                 <i class="bi bi-gear-fill" aria-hidden="true"></i><span>Settings</span>
-            </a>
-            <a href="javascript:void(0)" data-route="#analytics" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Analytics">
-                <i class="bi bi-bar-chart-fill" aria-hidden="true"></i><span>Analytics</span>
-            </a>
-            <a href="javascript:void(0)" data-route="#stores" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Stores">
-                <i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>Stores</span>
             </a>
         </nav>
 
@@ -92,7 +75,7 @@
 
 <!-- Mobile Bottom Navigation -->
 <nav class="mobile-bottom-nav lg:hidden fixed bottom-0 left-0 right-0 w-full bg-white shadow-lg rounded-t-2xl z-50 thumb-zone" role="navigation" aria-label="Mobile sections">
-    <div class="flex justify-evenly py-3">
+    <div class="flex justify-evenly py-4">
         <button class="mobile-nav-btn flex flex-col items-center text-gray-500" data-action="open-modal" data-target="#login-modal" aria-label="Open login">
             <i class="bi bi-person text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Login</span>
         </button>
@@ -112,12 +95,6 @@
         <a href="javascript:void(0)" data-route="#settings" class="mobile-nav-btn flex flex-col items-center text-gray-500" aria-label="Settings">
             <i class="bi bi-gear-fill text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Settings</span>
         </a>
-        <a href="javascript:void(0)" data-route="#analytics" class="mobile-nav-btn flex flex-col items-center text-gray-500" aria-label="Analytics">
-            <i class="bi bi-bar-chart-fill text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Analytics</span>
-        </a>
-        <a href="javascript:void(0)" data-route="#stores" class="mobile-nav-btn flex flex-col items-center text-gray-500" aria-label="Stores">
-            <i class="bi bi-geo-alt-fill text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Stores</span>
-        </a>
     </div>
 </nav>
 
@@ -127,9 +104,9 @@
 </div>
 
 <!-- Main Content -->
-<main class="desktop-content pb-20 lg:pb-0" id="main-content" tabindex="-1">
+<main class="desktop-content pb-28 lg:pb-0" id="main-content" tabindex="-1">
     <!-- Pantry Module -->
-    <section id="pantry" class="p-5 lg:p-8">
+    <section id="pantry" class="p-6 sm:p-6 lg:p-8">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">My Pantry</h2>
             <div class="flex space-x-2" role="group" aria-label="Pantry actions">
@@ -155,8 +132,8 @@
             <button class="chip" data-action="chip">Frozen</button>
         </div>
 
-        <!-- Analytics -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" aria-label="Pantry analytics">
+        <!-- Consolidated Insights (Analytics + Nearby Stores) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" aria-label="Pantry insights">
             <div class="bg-white p-4 rounded-xl shadow-sm">
                 <p class="text-sm text-gray-500">Expiring soon</p>
                 <p class="text-2xl font-bold">2</p>
@@ -171,8 +148,37 @@
             </div>
         </div>
 
+        <!-- Nearby stores consolidated here -->
+        <div class="space-y-3 mb-8" aria-label="Nearby stores">
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
+                        <div>
+                            <h3 class="font-medium">HEB - Portland</h3>
+                            <p class="text-sm text-gray-500">Suggested for Milk, Carrots</p>
+                        </div>
+                    </div>
+                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
+                        <div>
+                            <h3 class="font-medium">Costco - Corpus Christi</h3>
+                            <p class="text-sm text-gray-500">Suggested for Chicken Breast</p>
+                        </div>
+                    </div>
+                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Pantry Items (picture header + nutritional insights on each card) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <!-- Apples -->
             <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-fresh">
                 <div class="card-image bg-gray-200" aria-hidden="true"></div>
@@ -181,7 +187,6 @@
                     <p class="text-sm text-gray-500">5 pcs • Expires in 7 days</p>
                     <p class="text-xs text-gray-400">Low-calorie, fiber-rich</p>
                     <p class="text-xs text-gray-400">Suggestion: Farmers Market • $1.49/pc</p>
-                    <!-- Nutritional insights moved onto card -->
                     <div class="insights-box mt-2" aria-live="polite">
                         <div class="flex items-center gap-2">
                             <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
@@ -208,7 +213,6 @@
                     <p class="text-sm text-gray-500">200 g • Expires in 2 days</p>
                     <p class="text-xs text-gray-400">Vitamin A, fiber</p>
                     <p class="text-xs text-gray-400">Suggestion: HEB • $0.99/200g</p>
-                    <!-- Nutritional insights moved onto card -->
                     <div class="insights-box mt-2" aria-live="polite">
                         <div class="flex items-center gap-2">
                             <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
@@ -238,7 +242,6 @@
                     <p class="text-sm text-gray-500">1 L • Expires tomorrow</p>
                     <p class="text-xs text-gray-400">Protein, calcium</p>
                     <p class="text-xs text-gray-400">Suggestion: HEB nearby • $2.99/L</p>
-                    <!-- Nutritional insights moved onto card -->
                     <div class="insights-box mt-2" aria-live="polite">
                         <div class="flex items-center gap-2">
                             <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
@@ -268,7 +271,6 @@
                     <p class="text-sm text-gray-500">500 g • Expired 2 days ago</p>
                     <p class="text-xs text-gray-400">High-protein, low-fat</p>
                     <p class="text-xs text-gray-400">Suggestion: Costco • $2.99/lb</p>
-                    <!-- Nutritional insights moved onto card -->
                     <div class="insights-box mt-2" aria-live="polite">
                         <div class="flex items-center gap-2">
                             <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
@@ -390,8 +392,6 @@
             <div class="modal-body">
                 <p class="text-sm text-gray-600 mb-3"><strong>Item:</strong> <span id="edit-item-name">Selected</span></p>
 
-                <!-- Nutritional insights REMOVED from modal; now shown on each pantry card -->
-
                 <div class="form-field">
                     <label class="label" for="edit-name">Item Name</label>
                     <input id="edit-name" type="text" class="input" placeholder="e.g. Milk">
@@ -451,7 +451,7 @@
     </div>
 
     <!-- Shopping List -->
-    <section id="shopping" class="p-5 lg:p-8 hidden">
+    <section id="shopping" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Shopping List</h2>
             <div class="flex items-center gap-2">
@@ -472,7 +472,7 @@
             </button>
         </div>
 
-        <div class="space-y-3">
+        <div class="space-y-4">
             <!-- Auto-tagged items consistent with Pantry -->
             <div class="bg-white p-4 rounded-xl shadow-sm">
                 <div class="flex items-center justify-between">
@@ -836,7 +836,7 @@
     </div>
 
     <!-- Recipe Suggestions -->
-    <section id="recipes" class="p-5 lg:p-8 hidden">
+    <section id="recipes" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Recipe Ideas</h2>
             <div class="text-sm text-gray-500">Prioritizing items nearing expiration</div>
@@ -864,7 +864,7 @@
             <span class="text-sm">Show favorites only</span>
         </div>
 
-        <div class="grid grid-cols-1 gap-4">
+        <div class="grid grid-cols-1 gap-5">
             <!-- Apple Cinnamon Oatmeal -->
             <div class="bg-white rounded-xl shadow-sm overflow-hidden">
                 <div class="card-image bg-gray-200 relative" aria-hidden="true">
@@ -950,14 +950,14 @@
     </div>
 
     <!-- Expiring Soon -->
-    <section id="expiring" class="p-5 lg:p-8 hidden">
+    <section id="expiring" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Expiring Soon</h2>
             <div class="text-sm text-gray-500">2 item(s) expiring soon • 1 expired</div>
         </div>
 
         <!-- Expiring items -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
                 <div class="card-image bg-gray-300" aria-hidden="true"></div>
                 <div class="p-4">
@@ -1030,8 +1030,21 @@
     </section>
 
     <!-- Settings -->
-    <section id="settings" class="p-5 lg:p-8 hidden">
+    <section id="settings" class="p-6 sm:p-6 lg:p-8 hidden">
         <h2 class="text-2xl font-bold mb-6">Settings</h2>
+
+        <!-- Database Test moved here -->
+        <div class="space-y-3 mb-6">
+            <button class="secondary-btn w-full" @onclick="RunTest">
+                <i class="bi bi-plug"></i><span>Test Connection</span>
+            </button>
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div class="mt-2 text-sm @(message.Contains("✅") ? "text-green-600" : "text-red-600")">
+                    @message
+                </div>
+            }
+        </div>
 
         <div class="space-y-6">
             <div class="bg-white p-5 rounded-xl shadow-sm">
@@ -1132,7 +1145,6 @@
                 </div>
             </div>
 
-            <!-- Version only (Help & Support removed) -->
             <div class="bg-white p-5 rounded-xl shadow-sm">
                 <div class="flex justify-between items-center">
                     <div>
@@ -1148,61 +1160,6 @@
             <button class="danger-outline-btn w-full" data-action="toast" data-text="Signed out (mock)">
                 Sign Out
             </button>
-        </div>
-    </section>
-
-    <!-- Analytics (mock) -->
-    <section id="analytics" class="p-5 lg:p-8 hidden">
-        <h2 class="text-2xl font-bold mb-6">Analytics</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="bg-white p-4 rounded-xl shadow-sm">
-                <h3 class="font-medium mb-2">Frequently used</h3>
-                <ul class="list-disc list-inside text-sm text-gray-700">
-                    <li>Milk • 12x/month</li>
-                    <li>Apples • 10x/month</li>
-                    <li>Carrots • 8x/month</li>
-                </ul>
-            </div>
-            <div class="bg-white p-4 rounded-xl shadow-sm">
-                <h3 class="font-medium mb-2">Waste reduction</h3>
-                <p class="text-sm text-gray-700">You discarded fewer items this week. Keep it up!</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- Stores (smart suggestions mock) -->
-    <section id="stores" class="p-5 lg:p-8 hidden">
-        <div class="flex justify-between items-center mb-6">
-            <h2 class="text-2xl font-bold">Nearby stores</h2>
-            <div class="text-sm text-gray-500">Location-based suggestions (mock)</div>
-        </div>
-
-        <div class="space-y-3">
-            <div class="bg-white p-4 rounded-xl shadow-sm">
-                <div class="flex justify-between items-center">
-                    <div class="flex items-center gap-3">
-                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
-                        <div>
-                            <h3 class="font-medium">HEB - Portland</h3>
-                            <p class="text-sm text-gray-500">Suggested for Milk, Carrots</p>
-                        </div>
-                    </div>
-                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
-                </div>
-            </div>
-
-            <div class="bg-white p-4 rounded-xl shadow-sm">
-                <div class="flex justify-between items-center">
-                    <div class="flex items-center gap-3">
-                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
-                        <div>
-                            <h3 class="font-medium">Costco - Corpus Christi</h3>
-                            <p class="text-sm text-gray-500">Suggested for Chicken Breast</p>
-                        </div>
-                    </div>
-                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
-                </div>
-            </div>
         </div>
     </section>
 </main>
@@ -1283,7 +1240,7 @@
 <script>
     (function () {
         // ===== Tab switching: use data-route to avoid Blazor routing =====
-        const routes = ["#pantry","#shopping","#recipes","#expiring","#settings","#profile","#plan","#analytics","#stores"];
+        const routes = ["#pantry","#shopping","#recipes","#expiring","#settings"];
 
         function showSection(route) {
             routes.forEach(r => {
@@ -1427,7 +1384,7 @@
                 const modal = document.querySelector(targetSel);
                 if (!modal) return;
 
-                // Context for edit-item (set name only; nutrition now on cards)
+                // Context for edit-item
                 const itemName = this.getAttribute('data-item');
                 if (itemName && targetSel === '#edit-item-modal') {
                     const span = modal.querySelector('#edit-item-name');
