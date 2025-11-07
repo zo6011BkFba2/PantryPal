@@ -617,4 +617,40 @@ button[aria-pressed="false" i] .bi-check-lg {
     display: none !important;
 }
 
+/* ===== Mobile padding override while keeping desktop original ===== */
+/* Reduce padding for sections in mobile/tablet; keep original for desktop */
+@media (max-width: 1023.98px) {
+    main.desktop-content > section {
+        padding: var(--space-3) !important; /* smaller than p-6 for mobile */
+    }
+}
+
+@media (min-width: 1024px) {
+    main.desktop-content > section {
+        padding: var(--space-8) !important; /* keep original desktop padding */
+    }
+}
+
+/* ===== Minimum sizes for Settings inputs and static size for switches ===== */
+/* Scope only to Settings section */
+#settings .input {
+    min-width: 70px; /* smaller, usable minimum */
+    max-width: 90px; /* cap so it doesn’t stretch too wide */
+}
+
+#settings .toggle {
+    width: 52px; /* static size */
+    height: 26px; /* static size */
+}
+
+#settings .toggle-label {
+    width: 52px; /* lock width */
+    height: 26px; /* lock height */
+}
+
+#settings .toggle-label::after {
+    width: 22px;
+    height: 22px;
+}
+
 /* ===== End of file ===== */
