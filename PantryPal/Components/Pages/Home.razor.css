@@ -173,11 +173,21 @@ button .bi {
 
 /* ===== Card image common block ===== */
 .card-image {
-    height: var(--space-20); /* 10rem */
+    height: var(--space-20, 10rem); /* use existing --space-20, fallback to 10rem */
+    min-height: 10rem;
     width: 100%;
     position: relative;
     background-size: cover;
     background-position: center;
+    background-repeat: no-repeat;
+}
+
+/* Larger image on wide screens */
+@media (min-width: 1024px) {
+    .card-image {
+        height: 18rem; /* desktop: ~18rem */
+        min-height: 18rem;
+    }
 }
 
 .badge-time {
