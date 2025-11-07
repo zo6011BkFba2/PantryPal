@@ -2,9 +2,29 @@
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, maximum-scale=1.0,
+                 user-scalable=no, viewport-fit=cover" />
     <title>PantryPal</title>
     <base href="/" />
+
+    <!-- Early theme application to avoid flicker:
+         Reads localStorage('pp_theme') and sets html[data-theme] before CSS loads. -->
+    <script>
+        (function () {
+            var key = 'pp_theme';
+            var stored = null;
+            try { stored = localStorage.getItem(key); } catch (e) { stored = null; }
+            // Values: 'system' | 'light' | 'dark'
+            if (stored && stored !== 'system') {
+                document.documentElement.setAttribute('data-theme', stored);
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+            }
+            // Add a class to enable subtle theme transitions after initial paint
+            document.documentElement.classList.add('pp-theme-ready');
+        })();
+    </script>
 
     <!-- Tailwind (loaded first so custom CSS can override) -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -25,7 +45,7 @@
 
     <div id="app">Loading...</div>
 
-    <div id="blazor-error-ui">
+    <div id="blazor-error-ui" role="alert" aria-live="assertive">
         An unhandled error has occurred.
         <a href="" class="reload">Reload</a>
         <a class="dismiss">🗙</a>

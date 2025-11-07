@@ -1,8 +1,8 @@
 /* =============================================================================
    PantryPal Home (Components/Pages/Home.razor.css)
-   - Uses global variables and utilities from app.css
    - Component-specific layout and UI
    - Theme support via variables (no hard-coded colors where feasible)
+   - Modal animations and responsive improvements
    ========================================================================== */
 
 /* ===== Layout wrappers ===== */
@@ -69,7 +69,7 @@ main.desktop-content {
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-md);
     font-size: 0.9rem;
-    z-index: 60; /* above bottom nav */
+    z-index: 60;
     opacity: 0;
     transition: opacity var(--transition-fast);
 }
@@ -99,7 +99,7 @@ main.desktop-content {
     .nav-btn.active {
         background-color: var(--color-primary-weak);
         color: var(--color-primary-strong);
-        font-weight: 600;
+        font-weight: 700;
     }
 
 .mobile-nav-btn {
@@ -123,17 +123,39 @@ main.desktop-content {
     border-top-right-radius: var(--radius-2xl);
 }
 
-    .mobile-bottom-nav .profile-pill {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-        padding: 4px 8px;
-        border-radius: var(--radius-full);
-        background-color: var(--color-primary-weak);
-        color: var(--color-primary-strong);
-        font-size: var(--font-size-xs);
-        font-weight: 500;
-    }
+/* Sidebar small accents */
+.icon-wrapper {
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+    background-color: var(--color-surface-weak);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon {
+    font-size: 1.25rem;
+    color: var(--color-primary);
+}
+
+.profile-icon-wrapper {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-surface-weak);
+}
+
+.profile-icon {
+    font-size: 1.25rem;
+    color: var(--color-text-weak);
+}
+
+.border-theme {
+    border-color: var(--color-border);
+}
 
 /* ===== Icons ===== */
 .bi {
@@ -171,7 +193,6 @@ button .bi {
 }
 
 /* ===== Card image ===== */
-/* Fixed height ensures reliable background rendering on all devices. */
 .card-image {
     height: 10rem; /* mobile */
     min-height: 8rem;
@@ -180,11 +201,12 @@ button .bi {
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
+    border-bottom: 1px solid var(--color-border);
 }
 
 @media (min-width: 1024px) {
     .card-image {
-        height: 18rem; /* desktop: taller */
+        height: 18rem; /* desktop */
         min-height: 12rem;
     }
 }
@@ -198,34 +220,12 @@ button .bi {
     background: var(--color-surface);
     color: var(--color-text);
     font-size: var(--font-size-xs);
-    font-weight: 500;
+    font-weight: 600;
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
     border: 1px solid var(--color-border);
 }
-
-/* ===== Category colors (tags) ===== */
-.category-produce {
-    background-color: #84cc16;
-}
-/* lime-500 */
-.category-dairy {
-    background-color: #38BDF8;
-}
-/* sky-400 */
-.category-meat {
-    background-color: #f87171;
-}
-/* red-400 */
-.category-pantry {
-    background-color: #fbbf24;
-}
-/* amber-400 */
-.category-frozen {
-    background-color: #60A5FA;
-}
-/* blue-400 */
 
 /* ===== Expiration borders ===== */
 .expiry-fresh {
@@ -247,7 +247,7 @@ button .bi {
     background-color: var(--color-surface-weak);
     color: var(--color-text);
     font-size: var(--font-size-sm);
-    font-weight: 500;
+    font-weight: 600;
     border: none;
     cursor: pointer;
 }
@@ -263,9 +263,9 @@ button .bi {
     border-radius: var(--radius-full);
     background-color: var(--color-surface-weak);
     color: var(--color-text-muted);
-    border: none;
+    border: 1px solid var(--color-border);
     cursor: pointer;
-    transition: background-color var(--transition-fast), color var(--transition-fast);
+    transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
 }
 
     .icon-btn:hover {
@@ -281,7 +281,7 @@ button .bi {
     border-radius: var(--radius-md);
     background-color: var(--color-primary);
     color: #fff;
-    font-weight: 600;
+    font-weight: 700;
     border: none;
     cursor: pointer;
     box-shadow: var(--shadow-md);
@@ -294,9 +294,9 @@ button .bi {
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-md);
-    background-color: var(--color-surface-weak);
+    background-color: var(--color-surface);
     color: var(--color-text);
-    font-weight: 600;
+    font-weight: 700;
     border: 1px solid var(--color-border);
     cursor: pointer;
 }
@@ -310,7 +310,7 @@ button .bi {
     border-radius: var(--radius-md);
     background-color: var(--color-red-100);
     color: #991B1B;
-    font-weight: 600;
+    font-weight: 700;
     border: none;
     cursor: pointer;
 }
@@ -322,9 +322,9 @@ button .bi {
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-md);
-    background-color: var(--color-surface-weak);
+    background-color: var(--color-surface);
     color: var(--color-danger);
-    font-weight: 600;
+    font-weight: 700;
     border: 1px solid var(--color-red-100);
     cursor: pointer;
 }
@@ -334,7 +334,7 @@ button .bi {
     align-items: center;
     gap: var(--space-2);
     color: var(--color-primary);
-    font-weight: 500;
+    font-weight: 600;
     background: transparent;
     border: none;
     cursor: pointer;
@@ -347,19 +347,18 @@ button .bi {
     top: var(--space-3);
     background: var(--color-surface);
     color: var(--color-danger);
-    border: none;
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-full);
     padding: 6px 10px;
     box-shadow: 0 1px 2px rgba(0,0,0,0.08);
     cursor: pointer;
-    border: 1px solid var(--color-border);
 }
 
 /* ===== Toggle styles ===== */
 .toggle {
     position: relative;
     display: inline-block;
-    width: 48px;
+    width: 52px;
 }
 
 .toggle-checkbox {
@@ -372,10 +371,11 @@ button .bi {
     overflow: hidden;
     cursor: pointer;
     border-radius: var(--radius-full);
-    height: 24px;
+    height: 26px;
     background-color: var(--color-surface-weak);
     transition: background-color var(--transition-mid);
     position: relative;
+    border: 1px solid var(--color-border);
 }
 
     .toggle-label::after {
@@ -383,20 +383,22 @@ button .bi {
         position: absolute;
         top: 2px;
         left: 2px;
-        width: 20px;
-        height: 20px;
+        width: 22px;
+        height: 22px;
         background: var(--color-surface);
         border-radius: var(--radius-full);
-        transition: transform var(--transition-mid);
-        box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+        transition: transform var(--transition-mid), box-shadow var(--transition-fast);
+        box-shadow: 0 1px 3px rgba(0,0,0,0.15);
     }
 
 .toggle-checkbox:checked + .toggle-label {
-    background-color: var(--color-primary);
+    background-color: var(--color-primary-weak);
+    border-color: var(--color-primary);
 }
 
     .toggle-checkbox:checked + .toggle-label::after {
-        transform: translateX(24px);
+        transform: translateX(26px);
+        box-shadow: 0 2px 4px rgba(79,70,229,0.35);
     }
 
 /* Disabled state for toggle (used when "Match system theme" is enabled) */
@@ -417,7 +419,7 @@ button .bi {
 .label {
     display: block;
     font-size: var(--font-size-sm);
-    font-weight: 600;
+    font-weight: 700;
     color: var(--color-text-muted);
     margin-bottom: var(--space-2);
 }
@@ -430,10 +432,16 @@ button .bi {
     font-size: var(--font-size-md);
     color: var(--color-text);
     background: var(--color-surface);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
     .input::placeholder {
         color: var(--color-text-subtle);
+    }
+
+    .input:focus-visible {
+        border-color: var(--color-primary);
+        box-shadow: 0 0 0 0.14rem var(--focus-ring-inner), 0 0 0 0.28rem var(--focus-ring-outer);
     }
 
 /* Tag */
@@ -484,6 +492,8 @@ button[aria-pressed="true"] .bi-check-lg {
     align-items: center;
     justify-content: center;
     padding: var(--space-4);
+    /* Fade backdrop in/out */
+    transition: opacity var(--transition-mid);
 }
 
     .modal-backdrop:not(.hidden) {
@@ -494,10 +504,12 @@ button[aria-pressed="true"] .bi-check-lg {
     background: var(--color-surface);
     border-radius: var(--radius-xl);
     width: 100%;
-    max-width: 520px;
+    max-width: 560px;
     max-height: 90vh;
     overflow-y: auto;
     border: 1px solid var(--color-border);
+    /* Subtle elevation and animation hook */
+    box-shadow: var(--shadow-md);
 }
 
 .modal-header {
@@ -526,6 +538,15 @@ button[aria-pressed="true"] .bi-check-lg {
     cursor: pointer;
 }
 
+/* Modal animation states */
+.modal-card.anim-in {
+    animation: ppModalIn var(--transition-mid);
+}
+
+.modal-card.anim-out {
+    animation: ppModalOut var(--transition-mid);
+}
+
 /* ===== Floating Action Button ===== */
 .fab {
     position: fixed;
@@ -543,7 +564,13 @@ button[aria-pressed="true"] .bi-check-lg {
     z-index: 52;
     border: none;
     cursor: pointer;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
 }
+
+    .fab:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(79,70,229,0.45);
+    }
 
 @media (min-width: 1024px) {
     .fab {
@@ -560,49 +587,12 @@ button[aria-pressed="true"] .bi-check-lg {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* ===== Component icon wrappers (theme-aware) ===== */
-.icon-wrapper {
-    padding: 0.5rem;
-    border-radius: 0.5rem;
-    background-color: var(--color-surface-weak);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.icon {
-    font-size: 1.25rem;
-    color: var(--color-primary); /* align with brand accent */
-}
-
-/* Profile icon wrapper */
-.profile-icon-wrapper {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 9999px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: var(--color-surface-weak);
-}
-
-/* Icon itself */
-.profile-icon {
-    font-size: 1.25rem;
-    color: var(--color-text-weak);
-}
-
-/* Border theme helper */
-.border-theme {
-    border-color: var(--color-border);
-}
-
-/* ===== Shopping list (theme-aware) ===== */
+/* Shopping list (hover accent) */
 .shopping-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: background-color var(--transition-fast);
+    transition: background-color var(--transition-fast), transform var(--transition-fast);
     padding: var(--space-2);
     border-radius: var(--radius-full);
     background-color: var(--color-surface-weak);
@@ -610,36 +600,21 @@ button[aria-pressed="true"] .bi-check-lg {
 
     .shopping-btn:hover {
         background-color: var(--color-gray-200);
+        transform: translateY(-1px);
     }
 
 .shopping-icon {
     color: var(--color-text-weak);
 }
 
-/* Check circle (visual only) */
-.check-circle {
-    width: 24px;
-    height: 24px;
-    border-radius: var(--radius-full);
-    border: 2px solid var(--color-border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--color-surface);
-    color: var(--color-surface);
-    cursor: pointer;
-}
-
 /* Show the check icon when pressed (case-insensitive match for value) */
 button[aria-pressed="true" i] .bi-check-lg {
     display: inline-block !important;
-    color: var(--color-primary); /* optional accent color */
+    color: var(--color-primary);
 }
-
 /* Hide the check icon when not pressed */
 button[aria-pressed="false" i] .bi-check-lg {
     display: none !important;
 }
-
 
 /* ===== End of file ===== */

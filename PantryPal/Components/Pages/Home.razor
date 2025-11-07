@@ -372,7 +372,7 @@
 <aside class="desktop-sidebar fixed h-full surface shadow-sm z-40" aria-label="Primary navigation">
     <div class="p-6">
         <div class="flex items-center space-x-3 mb-8">
-            <div class="icon-wrapper">
+            <div class="icon-wrapper" aria-hidden="true">
                 <i class="bi bi-box-seam icon"></i>
             </div>
             <h1 class="text-xl font-bold">PantryPal</h1>
@@ -380,7 +380,7 @@
 
         <div class="space-y-3 mb-6">
             <button class="secondary-btn w-full" data-action="open-modal" data-target="#login-modal" aria-label="Open login">
-                <i class="bi bi-person"></i><span>Login</span>
+                <i class="bi bi-person" aria-hidden="true"></i><span>Login</span>
             </button>
         </div>
 
@@ -404,7 +404,7 @@
 
         <div class="absolute bottom-0 left-0 right-0 p-6 border-t border-theme" aria-label="User profile">
             <div class="flex items-center space-x-3">
-                <div class="profile-icon-wrapper">
+                <div class="profile-icon-wrapper" aria-hidden="true">
                     <i class="bi bi-person profile-icon"></i>
                 </div>
                 <div>
@@ -504,7 +504,7 @@
             <div class="surface p-4 rounded-xl shadow-sm">
                 <div class="flex justify-between items-center">
                     <div class="flex items-center gap-3">
-                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
+                        <i class="bi bi-geo-alt-fill text-indigo-600" aria-hidden="true"></i>
                         <div>
                             <h3 class="font-medium">HEB - Portland</h3>
                             <p class="text-sm text-gray-500">Suggested for Milk, Apples</p>
@@ -517,7 +517,7 @@
             <div class="surface p-4 rounded-xl shadow-sm">
                 <div class="flex justify-between items-center">
                     <div class="flex items-center gap-3">
-                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
+                        <i class="bi bi-geo-alt-fill text-indigo-600" aria-hidden="true"></i>
                         <div>
                             <h3 class="font-medium">Costco - Corpus Christi</h3>
                             <p class="text-sm text-gray-500">Suggested for Yogurt</p>
@@ -633,7 +633,7 @@
 
     <!-- Add Item Modal (strict validation) + image upload -->
     <div id="add-item-modal" class="modal-backdrop @(showAddItemModal ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="add-item-title">
-        <div class="modal-card" role="document">
+        <div class="modal-card @(showAddItemModal ? "anim-in" : "")" role="document">
             <div class="modal-header">
                 <h3 id="add-item-title" class="text-lg font-bold">Add New Item</h3>
                 <button class="icon-btn" aria-label="Close add item modal" @onclick="() => showAddItemModal = false">
@@ -688,7 +688,7 @@
                            @bind:format="yyyy-MM-dd">
                 </div>
 
-                <div class="pt-2 text-sm">
+                <div class="pt-2 text-sm" aria-live="polite">
                     @if (!IsAddValid)
                     {
                         <div class="text-red-800">Please fill name, category, quantity (>0), unit, and expiration date.</div>
@@ -714,7 +714,7 @@
 
     <!-- Edit Item Modal -->
     <div id="edit-item-modal" class="modal-backdrop @(showEditItemModal ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="edit-item-title">
-        <div class="modal-card" role="document">
+        <div class="modal-card @(showEditItemModal ? "anim-in" : "")" role="document">
             <div class="modal-header">
                 <h3 id="edit-item-title" class="text-lg font-bold">Edit Item</h3>
                 <button class="icon-btn" aria-label="Close edit item modal" @onclick="() => showEditItemModal = false">
@@ -771,7 +771,7 @@
                            @bind:format="yyyy-MM-dd">
                 </div>
 
-                <div class="pt-2 text-sm">
+                <div class="pt-2 text-sm" aria-live="polite">
                     @if (!IsEditValid)
                     {
                         <div class="text-red-800">Please fill name, category, quantity (>0), unit, and expiration date.</div>
@@ -815,7 +815,7 @@
             </button>
         </div>
 
-        <div class="space-y-4">
+        <div class="space-y-4" aria-live="polite">
             @if (!ShoppingItemsSorted.Any())
             {
                 <div class="text-sm text-gray-500">No shopping items yet. Add some or generate from low stock.</div>
@@ -866,7 +866,7 @@
 
     <!-- Add Shopping Item Modal -->
     <div id="add-shopping-modal" class="modal-backdrop @(showAddShoppingModal ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="add-shopping-title">
-        <div class="modal-card" role="document">
+        <div class="modal-card @(showAddShoppingModal ? "anim-in" : "")" role="document">
             <div class="modal-header">
                 <h3 id="add-shopping-title" class="text-lg font-bold">Add Shopping Item</h3>
                 <button class="icon-btn" aria-label="Close add shopping modal" @onclick="() => showAddShoppingModal = false">
@@ -917,7 +917,7 @@
 
     <!-- Edit Shopping Item Modal -->
     <div id="edit-shopping-modal" class="modal-backdrop @(showEditShoppingModal ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="edit-shopping-title">
-        <div class="modal-card" role="document">
+        <div class="modal-card @(showEditShoppingModal ? "anim-in" : "")" role="document">
             <div class="modal-header">
                 <h3 id="edit-shopping-title" class="text-lg font-bold">Edit Shopping Item</h3>
                 <button class="icon-btn" aria-label="Close edit shopping modal" @onclick="() => showEditShoppingModal = false">
@@ -1076,7 +1076,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5" aria-live="polite">
             @foreach (var item in pantryItems.Where(i => IsExpiringSoon(i.ExpirationDate) && !IsExpired(i.ExpirationDate)))
             {
                 var days = DaysUntil(item.ExpirationDate);
@@ -1110,11 +1110,11 @@
 
         <div class="space-y-3 mb-6">
             <button class="secondary-btn w-full" @onclick="RunTest">
-                <i class="bi bi-plug"></i><span>Test Connection</span>
+                <i class="bi bi-plug" aria-hidden="true"></i><span>Test Connection</span>
             </button>
             @if (!string.IsNullOrEmpty(message))
             {
-                <div class="mt-2 text-sm @(message.Contains("✅") ? "text-green-600" : "text-red-600")">
+                <div class="mt-2 text-sm @(message.Contains("✅") ? "text-green-600" : "text-red-600")" aria-live="polite">
                     @message
                 </div>
             }
@@ -1221,10 +1221,10 @@
             </div>
             <div class="flex justify-between items-center">
                 <button class="link-btn" data-action="toast" data-text="Forgot password (mock)">
-                    <i class="bi bi-question-circle"></i><span>Forgot password?</span>
+                    <i class="bi bi-question-circle" aria-hidden="true"></i><span>Forgot password?</span>
                 </button>
                 <button class="primary-btn" data-action="toast" data-text="Logged in (mock)">
-                    <i class="bi bi-box-arrow-in-right"></i><span>Login</span>
+                    <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span>
                 </button>
             </div>
         </div>
@@ -1261,7 +1261,7 @@
             </div>
             <div class="pt-2">
                 <button class="primary-btn w-full" data-action="toast" data-text="Notification settings saved (mock)">
-                    <i class="bi bi-save"></i><span>Save</span>
+                    <i class="bi bi-save" aria-hidden="true"></i><span>Save</span>
                 </button>
             </div>
         </div>
@@ -1369,6 +1369,7 @@
 
         initTheme();
 
+        // Toast helper
         function showToast(text) {
             const toast = document.getElementById('toast');
             const toastText = document.getElementById('toast-text');
@@ -1379,7 +1380,34 @@
             setTimeout(() => {
                 toast.classList.remove('show');
                 toast.classList.add('hidden');
-            }, 1500);
+            }, 1600);
+        }
+
+        // Modal open/close with animation flags
+        function openModal(targetSel) {
+            const modal = document.querySelector(targetSel);
+            if (!modal) return;
+            const card = modal.querySelector('.modal-card');
+            if (card) {
+                card.classList.remove('anim-out');
+                card.classList.add('anim-in');
+            }
+            modal.classList.remove('hidden');
+        }
+        function closeModal(targetSel) {
+            const modal = document.querySelector(targetSel);
+            if (!modal) return;
+            const card = modal.querySelector('.modal-card');
+            if (card) {
+                card.classList.remove('anim-in');
+                card.classList.add('anim-out');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    card.classList.remove('anim-out');
+                }, 220);
+            } else {
+                modal.classList.add('hidden');
+            }
         }
 
         // Keep generic modal open/close + recipe context
@@ -1389,6 +1417,7 @@
                 const modal = document.querySelector(targetSel);
                 if (!modal) return;
 
+                // Recipe context
                 const recipeName = this.getAttribute('data-recipe');
                 if (recipeName && targetSel === '#recipe-modal') {
                     const title = modal.querySelector('#recipe-modal-title');
@@ -1426,19 +1455,18 @@
                     }
                 }
 
-                modal.classList.remove('hidden');
+                openModal(targetSel);
             });
         });
 
         document.querySelectorAll('[data-action="close-modal"]').forEach(btn => {
             btn.addEventListener('click', function () {
                 const targetSel = this.getAttribute('data-target');
-                const modal = document.querySelector(targetSel);
-                if (!modal) return;
-                modal.classList.add('hidden');
+                closeModal(targetSel);
             });
         });
 
+        // Toast actions
         document.querySelectorAll('[data-action="toast"]').forEach(btn => {
             btn.addEventListener('click', function () {
                 const text = this.getAttribute('data-text') || 'Action complete (mock).';
