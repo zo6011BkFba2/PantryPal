@@ -616,4 +616,30 @@ button[aria-pressed="true"] .bi-check-lg {
     color: var(--color-text-weak);
 }
 
+/* Check circle (visual only) */
+.check-circle {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-full);
+    border: 2px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-surface);
+    color: var(--color-surface);
+    cursor: pointer;
+}
+
+/* Show the check icon when pressed (case-insensitive match for value) */
+button[aria-pressed="true" i] .bi-check-lg {
+    display: inline-block !important;
+    color: var(--color-primary); /* optional accent color */
+}
+
+/* Hide the check icon when not pressed */
+button[aria-pressed="false" i] .bi-check-lg {
+    display: none !important;
+}
+
+
 /* ===== End of file ===== */

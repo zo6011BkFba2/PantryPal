@@ -30,10 +30,10 @@ namespace PantryPal
             builder.Logging.AddDebug();
 #endif
 
-            // Register DatabaseService (real on Windows, stub elsewhere)
+            // Register services
             builder.Services.AddSingleton<Services.DatabaseService>();
             builder.Services.AddSingleton<IPantryService, PantryService>();
-
+            builder.Services.AddSingleton<IShoppingService, ShoppingService>();
 
             return builder.Build();
         }

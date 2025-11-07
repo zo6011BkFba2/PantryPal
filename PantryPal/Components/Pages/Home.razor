@@ -1,11 +1,11 @@
-﻿<!-- C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor -->
-@using PantryPal.Models
+﻿@using PantryPal.Models
 @using Microsoft.AspNetCore.Components.Forms
 
 @page "/"
 
 @inject PantryPal.Services.DatabaseService? DbService
 @inject PantryPal.Services.Abstractions.IPantryService PantryService
+@inject PantryPal.Services.Abstractions.IShoppingService ShoppingService
 
 @code {
     // ===== Connection test (Settings section)
@@ -19,7 +19,7 @@
             message = "DatabaseService not available on this platform.";
     }
 
-    // ===== Data + state
+    // ===== Pantry data + state
     private List<PantryItem> pantryItems = new();
 
     // Category filter state
@@ -45,10 +45,8 @@
         Name = "",
         Category = "",
         Quantity = 0,
-        Unit = "",             // Unit must be provided; start empty
-        ExpirationDate = null, // Must be provided for validation
-
-        // New for image persistence
+        Unit = "",
+        ExpirationDate = null,
         ImageBlob = null,
         ImageMime = null
     };
@@ -63,7 +61,25 @@
     private string? addImageDataUrl = null;
     private string? editImageDataUrl = null;
 
-    // Expiration helpers
+    // ===== Shopping list data + state
+    private List<ShoppingItem> shoppingItems = new();
+    private bool showAddShoppingModal = false;
+    private bool showEditShoppingModal = false;
+
+    private ShoppingItem shopAddModel = new ShoppingItem
+    {
+        Name = "",
+        Category = "",
+        Quantity = 1,
+        Unit = "pcs",
+        Source = "Manual",
+        IsChecked = false
+    };
+
+    private ShoppingItem shopEditModel = new ShoppingItem();
+    private int editShoppingId = 0;
+
+    // ===== Expiration helpers
     private static int DaysUntil(DateTime? date)
     {
         if (!date.HasValue) return int.MaxValue;
@@ -87,10 +103,7 @@
         return "expiry-fresh";
     }
 
-    // Category + Expiration-aware + Name search filtering:
-    // 1) Filter by selectedCategory (except "All")
-    // 2) Filter by searchTerm on Name (contains, case-insensitive)
-    // 3) Sort: non-expired first, then by Category, then Name
+    // Pantry filter+sort
     private IEnumerable<PantryItem> FilteredSortedPantryItems =>
         pantryItems
             .Where(i => selectedCategory == "All" ||
@@ -104,9 +117,17 @@
     protected override async Task OnInitializedAsync()
     {
         pantryItems = await PantryService.GetAllAsync();
+        shoppingItems = await ShoppingService.GetAllAsync();
     }
 
-    // ===== CRUD (strict validation)
+    private async Task RefreshAllAsync()
+    {
+        pantryItems = await PantryService.GetAllAsync();
+        shoppingItems = await ShoppingService.GetAllAsync();
+        StateHasChanged();
+    }
+
+    // ===== Pantry CRUD (strict validation)
     private bool IsAddValid =>
         !string.IsNullOrWhiteSpace(addModel.Name) &&
         !string.IsNullOrWhiteSpace(addModel.Category) &&
@@ -125,8 +146,6 @@
             Quantity = addModel.Quantity,
             Unit = addModel.Unit.Trim(),
             ExpirationDate = addModel.ExpirationDate,
-
-            // Persist staged image
             ImageBlob = addModel.ImageBlob,
             ImageMime = addModel.ImageMime
         };
@@ -135,7 +154,6 @@
 
         pantryItems = await PantryService.GetAllAsync();
 
-        // Reset add modal state
         addModel = new PantryItem { Name = "", Category = "", Quantity = 0, Unit = "", ExpirationDate = null, ImageBlob = null, ImageMime = null };
         addImageDataUrl = null;
         showAddItemModal = false;
@@ -152,13 +170,9 @@
             Quantity = item.Quantity,
             Unit = item.Unit,
             ExpirationDate = item.ExpirationDate,
-
-            // Existing image blob+mimetype carried into edit
             ImageBlob = item.ImageBlob,
             ImageMime = item.ImageMime
         };
-
-        // Build preview data URL from blob (if present)
         editImageDataUrl = BuildDataUrl(editModel.ImageBlob, editModel.ImageMime);
         showEditItemModal = true;
     }
@@ -179,7 +193,6 @@
         editModel.Category = editModel.Category.Trim();
         editModel.Unit = editModel.Unit.Trim();
 
-        // ImageBlob/ImageMime already updated by OnEditImageSelected when user chooses a photo
         await PantryService.UpdateAsync(editModel);
 
         pantryItems = await PantryService.GetAllAsync();
@@ -198,20 +211,16 @@
     }
 
     // ===== Image helpers =====
-
-    // Convert stored blob+mimetype to data URL; fallback to 1x1 transparent gif
     private string GetItemImage(PantryItem item)
     {
         var url = BuildDataUrl(item.ImageBlob, item.ImageMime);
         if (!string.IsNullOrWhiteSpace(url)) return url;
 
-        // Fallback placeholder (transparent) so background-image style remains valid
         return "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
     }
 
     private async Task OnAddImageSelected(InputFileChangeEventArgs e)
     {
-        // Read bytes from file and store into addModel.ImageBlob + set preview
         var (bytes, mime) = await ReadBytesAsync(e.File);
         addModel.ImageBlob = bytes;
         addModel.ImageMime = string.IsNullOrWhiteSpace(mime) ? "image/png" : mime;
@@ -231,7 +240,6 @@
     private static async Task<(byte[]? bytes, string? mime)> ReadBytesAsync(IBrowserFile file)
     {
         if (file is null) return (null, null);
-        // Limit to ~6MB for large images per your instruction
         using var stream = file.OpenReadStream(6 * 1024 * 1024);
         using var ms = new MemoryStream();
         await stream.CopyToAsync(ms);
@@ -244,6 +252,110 @@
         var m = string.IsNullOrWhiteSpace(mime) ? "image/png" : mime!;
         var b64 = Convert.ToBase64String(bytes);
         return $"data:{m};base64,{b64}";
+    }
+
+    // ===== Shopping list logic =====
+    private IEnumerable<ShoppingItem> ShoppingItemsSorted =>
+        shoppingItems.OrderBy(s => s.IsChecked ? 1 : 0)
+                     .ThenBy(s => (s.Category ?? "~").Trim())
+                     .ThenBy(s => (s.Name ?? "~").Trim());
+
+    private bool IsShopAddValid =>
+        !string.IsNullOrWhiteSpace(shopAddModel.Name) &&
+        shopAddModel.Quantity > 0 &&
+        !string.IsNullOrWhiteSpace(shopAddModel.Unit);
+
+    private bool IsShopEditValid =>
+        editShoppingId > 0 &&
+        !string.IsNullOrWhiteSpace(shopEditModel.Name) &&
+        shopEditModel.Quantity > 0 &&
+        !string.IsNullOrWhiteSpace(shopEditModel.Unit);
+
+    private async Task OpenAddShoppingAsync()
+    {
+        shopAddModel = new ShoppingItem
+        {
+            Name = "",
+            Category = "",
+            Quantity = 1,
+            Unit = "pcs",
+            Source = "Manual",
+            IsChecked = false
+        };
+        showAddShoppingModal = true;
+    }
+
+    private async Task SaveShoppingAddAsync()
+    {
+        if (!IsShopAddValid) return;
+
+        var item = new ShoppingItem
+        {
+            Name = shopAddModel.Name.Trim(),
+            Category = (shopAddModel.Category ?? "").Trim(),
+            Quantity = shopAddModel.Quantity,
+            Unit = shopAddModel.Unit.Trim(),
+            Source = string.IsNullOrWhiteSpace(shopAddModel.Source) ? "Manual" : shopAddModel.Source.Trim(),
+            IsChecked = false
+        };
+        await ShoppingService.AddAsync(item);
+        shoppingItems = await ShoppingService.GetAllAsync();
+        showAddShoppingModal = false;
+    }
+
+    private void OpenEditShopping(ShoppingItem s)
+    {
+        editShoppingId = s.Id;
+        shopEditModel = new ShoppingItem
+        {
+            Id = s.Id,
+            Name = s.Name,
+            Category = s.Category,
+            Quantity = s.Quantity,
+            Unit = s.Unit,
+            Source = s.Source,
+            IsChecked = s.IsChecked
+        };
+        showEditShoppingModal = true;
+    }
+
+    private async Task SaveShoppingEditAsync()
+    {
+        if (!IsShopEditValid) return;
+
+        shopEditModel.Name = shopEditModel.Name.Trim();
+        shopEditModel.Category = (shopEditModel.Category ?? "").Trim();
+        shopEditModel.Unit = shopEditModel.Unit.Trim();
+        shopEditModel.Source = string.IsNullOrWhiteSpace(shopEditModel.Source) ? "Manual" : shopEditModel.Source.Trim();
+
+        await ShoppingService.UpdateAsync(shopEditModel);
+        shoppingItems = await ShoppingService.GetAllAsync();
+        showEditShoppingModal = false;
+    }
+
+    private async Task RemoveShoppingAsync(int id)
+    {
+        await ShoppingService.DeleteAsync(id);
+        shoppingItems = await ShoppingService.GetAllAsync();
+    }
+
+    private async Task ToggleCheckedAsync(ShoppingItem s)
+    {
+        s.IsChecked = !s.IsChecked;
+        await ShoppingService.UpdateAsync(s);
+        shoppingItems = await ShoppingService.GetAllAsync();
+    }
+
+    private async Task GenerateSmartListAsync()
+    {
+        var created = await ShoppingService.GenerateFromLowStockAsync(pantryItems);
+        shoppingItems = await ShoppingService.GetAllAsync();
+    }
+
+    private async Task AddCheckedToPantryAsync()
+    {
+        var count = await ShoppingService.AddCheckedItemsToPantryAsync();
+        await RefreshAllAsync();
     }
 }
 
@@ -267,7 +379,6 @@
         </div>
 
         <div class="space-y-3 mb-6">
-            <!-- Login (mock) -->
             <button class="secondary-btn w-full" data-action="open-modal" data-target="#login-modal" aria-label="Open login">
                 <i class="bi bi-person"></i><span>Login</span>
             </button>
@@ -388,7 +499,7 @@
             </div>
         </div>
 
-        <!-- Nearby stores -->
+        <!-- Nearby stores (kept static for UX scaffolding) -->
         <div class="space-y-3 mb-8" aria-label="Nearby stores">
             <div class="surface p-4 rounded-xl shadow-sm">
                 <div class="flex justify-between items-center">
@@ -419,7 +530,7 @@
 
         <!-- Pantry Items (dynamic) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <!-- Static formatting guides (kept) -->
+            <!-- Formatting guides (kept) -->
             <div class="surface rounded-xl shadow-sm overflow-hidden expiry-fresh">
                 <div class="card-image surface-weak" aria-hidden="true"></div>
                 <div class="p-4">
@@ -460,7 +571,6 @@
                         <p class="text-xs text-gray-600 mt-1">120 kcal • 6g protein • 5g fat • 12g carbs (per cup)</p>
                     </div>
                     <div class="flex gap-2 mt-3">
-                        <!-- Removed "Use in recipe" per request -->
                         <button class="icon-btn" aria-label="Edit Yogurt" data-action="open-modal" data-target="#edit-item-modal" data-item="Yogurt">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </button>
@@ -471,7 +581,7 @@
                 </div>
             </div>
 
-            <!-- ===== Dynamic pantry items (filtered + sorted + expiry color) ===== -->
+            <!-- Dynamic pantry items -->
             @foreach (var item in FilteredSortedPantryItems)
             {
                 var cls = ExpiryClass(item);
@@ -602,7 +712,7 @@
         </div>
     </div>
 
-    <!-- Edit Item Modal (strict validation) + image change -->
+    <!-- Edit Item Modal -->
     <div id="edit-item-modal" class="modal-backdrop @(showEditItemModal ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="edit-item-title">
         <div class="modal-card" role="document">
             <div class="modal-header">
@@ -668,7 +778,6 @@
                     }
                 </div>
 
-                <!-- Remove delete option per request -->
                 <div class="pt-4">
                     <button class="primary-btn w-full" aria-label="Save changes" @onclick="SaveEditItemAsync" disabled="@(IsEditValid ? null : true)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
@@ -679,24 +788,20 @@
         </div>
     </div>
 
-    <!-- Shopping List (mock) -->
+    <!-- Shopping List (real) -->
     <section id="shopping" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Shopping List</h2>
             <div class="flex items-center gap-2">
-                <!-- Add Shopping Item button -->
                 <button class="shopping-btn p-2 rounded-full surface-weak"
                         aria-label="Add shopping item"
-                        data-action="open-modal"
-                        data-target="#add-shopping-modal">
+                        @onclick="OpenAddShoppingAsync">
                     <i class="bi bi-plus-lg text-xl shopping-icon" aria-hidden="true"></i>
                 </button>
 
-                <!-- Smart List button -->
                 <button class="shopping-btn p-2 rounded-full surface-weak"
                         aria-label="Generate from low stock"
-                        data-action="toast"
-                        data-text="Smart list generated (mock)">
+                        @onclick="GenerateSmartListAsync">
                     <i class="bi bi-magic text-xl shopping-icon" aria-hidden="true"></i>
                 </button>
             </div>
@@ -704,123 +809,67 @@
 
         <div class="mb-4">
             <button class="primary-btn w-full" aria-label="Add checked items to pantry"
-                    data-action="toast" data-text="Checked items added to Pantry (mock)">
+                    @onclick="AddCheckedToPantryAsync">
                 <i class="bi bi-arrow-down-up"></i>
                 <span>Add Checked Items to Pantry</span>
             </button>
         </div>
 
         <div class="space-y-4">
-            <div class="surface p-4 rounded-xl shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Apples completed" data-action="check">
-                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
-                        </button>
-                        <div>
-                            <h3 class="font-medium">Apples</h3>
-                            <p class="text-sm text-gray-500">
-                                5 pcs <span class="tag">Auto</span>
-                            </p>
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button class="icon-btn" aria-label="Edit Apples" data-action="open-modal" data-target="#edit-shopping-modal"
-                                data-name="Apples" data-qty="5" data-unit="pcs" data-category="Produce" data-source="auto">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Apples" data-action="toast" data-text="Removed Apples (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
+            @if (!ShoppingItemsSorted.Any())
+            {
+                <div class="text-sm text-gray-500">No shopping items yet. Add some or generate from low stock.</div>
+            }
+            else
+            {
+                @foreach (var s in ShoppingItemsSorted)
+                {
+                    <div class="surface p-4 rounded-xl shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <button class="check-circle"
+                                        aria-pressed="@(s.IsChecked ? "true" : "false")"
+                                        aria-label="Toggle @s.Name completed"
+                                        @onclick="() => ToggleCheckedAsync(s)">
+                                    <i class="bi bi-check-lg" aria-hidden="true"></i>
+                                </button>
 
-            <div class="surface p-4 rounded-xl shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Yogurt completed" data-action="check">
-                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
-                        </button>
-                        <div>
-                            <h3 class="font-medium">Yogurt</h3>
-                            <p class="text-sm text-gray-500">
-                                2 pcs <span class="tag">Auto</span>
-                            </p>
+                                <div>
+                                    <h3 class="font-medium">@s.Name</h3>
+                                    <p class="text-sm text-gray-500">
+                                        @s.Quantity @s.Unit
+                                        @if (!string.IsNullOrWhiteSpace(s.Source))
+                                        {
+                                            <span class="tag">@s.Source</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(s.Category))
+                                        {
+                                            <span class="tag">@s.Category</span>
+                                        }
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="icon-btn" aria-label="Edit @s.Name" @onclick="() => OpenEditShopping(s)">
+                                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                </button>
+                                <button class="icon-btn" aria-label="Remove @s.Name" @onclick="() => RemoveShoppingAsync(s.Id)">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    <div class="flex gap-2">
-                        <button class="icon-btn" aria-label="Edit Yogurt" data-action="open-modal" data-target="#edit-shopping-modal"
-                                data-name="Yogurt" data-qty="2" data-unit="pcs" data-category="Dairy" data-source="auto">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Yogurt" data-action="toast" data-text="Removed Yogurt (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="surface p-4 rounded-xl shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Oats completed" data-action="check">
-                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
-                        </button>
-                        <div>
-                            <h3 class="font-medium">Oats</h3>
-                            <p class="text-sm text-gray-500">
-                                1 cup <span class="tag">Auto (Recipe)</span>
-                            </p>
-                            <p class="text-xs text-gray-500">From: Apple Yogurt Parfait</p>
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button class="icon-btn" aria-label="Edit Oats" data-action="open-modal" data-target="#edit-shopping-modal"
-                                data-name="Oats" data-qty="1" data-unit="cup" data-category="Pantry" data-source="auto">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Oats" data-action="toast" data-text="Removed Oats (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="surface p-4 rounded-xl shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <button class="check-circle" aria-pressed="false" aria-label="Toggle Honey completed" data-action="check">
-                            <i class="bi bi-check-lg hidden" aria-hidden="true"></i>
-                        </button>
-                        <div>
-                            <h3 class="font-medium">Honey</h3>
-                            <p class="text-sm text-gray-500">
-                                1 tbsp <span class="tag">Auto (Recipe)</span>
-                            </p>
-                            <p class="text-xs text-gray-500">From: Apple Yogurt Parfait</p>
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button class="icon-btn" aria-label="Edit Honey" data-action="open-modal" data-target="#edit-shopping-modal"
-                                data-name="Honey" data-qty="1" data-unit="tbsp" data-category="Pantry" data-source="auto">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Honey" data-action="toast" data-text="Removed Honey (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
+                }
+            }
         </div>
     </section>
 
-    <!-- Add Shopping Item Modal (mockup retained) -->
-    <div id="add-shopping-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-shopping-title">
+    <!-- Add Shopping Item Modal -->
+    <div id="add-shopping-modal" class="modal-backdrop @(showAddShoppingModal ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="add-shopping-title">
         <div class="modal-card" role="document">
             <div class="modal-header">
                 <h3 id="add-shopping-title" class="text-lg font-bold">Add Shopping Item</h3>
-                <button class="icon-btn" aria-label="Close add shopping modal" data-action="close-modal" data-target="#add-shopping-modal">
+                <button class="icon-btn" aria-label="Close add shopping modal" @onclick="() => showAddShoppingModal = false">
                     <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
                 </button>
             </div>
@@ -828,59 +877,36 @@
             <div class="modal-body">
                 <div class="form-field">
                     <label class="label" for="shop-name">Item Name</label>
-                    <input id="shop-name" type="text" class="input" placeholder="e.g. Eggs">
+                    <input id="shop-name" type="text" class="input" placeholder="e.g. Eggs" @bind="shopAddModel.Name">
                 </div>
 
                 <div class="form-field">
                     <label class="label" for="shop-category">Category</label>
-                    <select id="shop-category" class="input">
-                        <option>Select category</option>
-                        <option>Produce</option>
-                        <option>Dairy</option>
-                        <option>Meat</option>
-                        <option>Pantry</option>
-                        <option>Frozen</option>
-                        <option value="custom-category">Add custom category…</option>
-                    </select>
-                </div>
-                <div class="form-field hidden" id="shop-category-custom-wrap">
-                    <label class="label" for="shop-category-custom">Custom category</label>
-                    <input id="shop-category-custom" type="text" class="input" placeholder="e.g. Beverages">
+                    <input id="shop-category" type="text" class="input" placeholder="e.g. Dairy, Produce" @bind="shopAddModel.Category">
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div class="form-field">
                         <label class="label" for="shop-qty">Quantity</label>
-                        <input id="shop-qty" type="number" class="input">
+                        <input id="shop-qty" type="number" class="input" @bind="shopAddModel.Quantity">
                     </div>
                     <div class="form-field">
                         <label class="label" for="shop-unit">Unit</label>
-                        <select id="shop-unit" class="input">
-                            <option>pcs</option>
-                            <option>g</option>
-                            <option>kg</option>
-                            <option>ml</option>
-                            <option>L</option>
-                            <option value="custom-unit">Add custom unit…</option>
-                        </select>
+                        <input id="shop-unit" type="text" class="input" placeholder="e.g. pcs, g, L" @bind="shopAddModel.Unit">
                     </div>
-                </div>
-                <div class="form-field hidden" id="shop-unit-custom-wrap">
-                    <label class="label" for="shop-unit-custom">Custom unit</label>
-                    <input id="shop-unit-custom" type="text" class="input" placeholder="e.g. cup, tbsp">
                 </div>
 
                 <div class="form-field">
                     <label class="label" for="shop-source">Source</label>
-                    <select id="shop-source" class="input">
+                    <select id="shop-source" class="input" @bind="shopAddModel.Source">
+                        <option>Manual</option>
                         <option>Auto</option>
                         <option>Auto (Recipe)</option>
-                        <option>Manual</option>
                     </select>
                 </div>
 
                 <div class="pt-4">
-                    <button class="primary-btn w-full" aria-label="Save shopping item" data-action="toast" data-text="Shopping item saved (mock)">
+                    <button class="primary-btn w-full" aria-label="Save shopping item" @onclick="SaveShoppingAddAsync" disabled="@(IsShopAddValid ? null : true)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Item</span>
                     </button>
@@ -889,12 +915,12 @@
         </div>
     </div>
 
-    <!-- Edit Shopping Item Modal (mockup retained) -->
-    <div id="edit-shopping-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-shopping-title">
+    <!-- Edit Shopping Item Modal -->
+    <div id="edit-shopping-modal" class="modal-backdrop @(showEditShoppingModal ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="edit-shopping-title">
         <div class="modal-card" role="document">
             <div class="modal-header">
                 <h3 id="edit-shopping-title" class="text-lg font-bold">Edit Shopping Item</h3>
-                <button class="icon-btn" aria-label="Close edit shopping modal" data-action="close-modal" data-target="#edit-shopping-modal">
+                <button class="icon-btn" aria-label="Close edit shopping modal" @onclick="() => showEditShoppingModal = false">
                     <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
                 </button>
             </div>
@@ -902,58 +928,36 @@
             <div class="modal-body">
                 <div class="form-field">
                     <label class="label" for="edit-shop-name">Item Name</label>
-                    <input id="edit-shop-name" type="text" class="input" placeholder="e.g. Eggs">
+                    <input id="edit-shop-name" type="text" class="input" placeholder="e.g. Eggs" @bind="shopEditModel.Name">
                 </div>
 
                 <div class="form-field">
                     <label class="label" for="edit-shop-category">Category</label>
-                    <select id="edit-shop-category" class="input">
-                        <option>Produce</option>
-                        <option>Dairy</option>
-                        <option>Meat</option>
-                        <option>Pantry</option>
-                        <option>Frozen</option>
-                        <option value="custom-category">Add custom category…</option>
-                    </select>
-                </div>
-                <div class="form-field hidden" id="edit-shop-category-custom-wrap">
-                    <label class="label" for="edit-shop-category-custom">Custom category</label>
-                    <input id="edit-shop-category-custom" type="text" class="input" placeholder="e.g. Beverages">
+                    <input id="edit-shop-category" type="text" class="input" placeholder="e.g. Dairy" @bind="shopEditModel.Category">
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div class="form-field">
                         <label class="label" for="edit-shop-qty">Quantity</label>
-                        <input id="edit-shop-qty" type="number" class="input">
+                        <input id="edit-shop-qty" type="number" class="input" @bind="shopEditModel.Quantity">
                     </div>
                     <div class="form-field">
                         <label class="label" for="edit-shop-unit">Unit</label>
-                        <select id="edit-shop-unit" class="input">
-                            <option>pcs</option>
-                            <option>g</option>
-                            <option>kg</option>
-                            <option>ml</option>
-                            <option>L</option>
-                            <option value="custom-unit">Add custom unit…</option>
-                        </select>
+                        <input id="edit-shop-unit" type="text" class="input" placeholder="e.g. pcs, g, L" @bind="shopEditModel.Unit">
                     </div>
-                </div>
-                <div class="form-field hidden" id="edit-shop-unit-custom-wrap">
-                    <label class="label" for="edit-shop-unit-custom">Custom unit</label>
-                    <input id="edit-shop-unit-custom" type="text" class="input" placeholder="e.g. cup, tbsp, pinch">
                 </div>
 
                 <div class="form-field">
                     <label class="label" for="edit-shop-source">Source</label>
-                    <select id="edit-shop-source" class="input">
+                    <select id="edit-shop-source" class="input" @bind="shopEditModel.Source">
+                        <option>Manual</option>
                         <option>Auto</option>
                         <option>Auto (Recipe)</option>
-                        <option>Manual</option>
                     </select>
                 </div>
 
                 <div class="pt-4 flex gap-2">
-                    <button class="primary-btn flex-1" aria-label="Save shopping changes" data-action="toast" data-text="Shopping item updated (mock)">
+                    <button class="primary-btn flex-1" aria-label="Save shopping changes" @onclick="SaveShoppingEditAsync" disabled="@(IsShopEditValid ? null : true)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Changes</span>
                     </button>
@@ -1063,7 +1067,7 @@
         </div>
     </div>
 
-    <!-- Expiring Soon (non-expired only, based on alertDays; expired removed) -->
+    <!-- Expiring Soon -->
     <section id="expiring" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Expiring Soon</h2>
@@ -1090,7 +1094,6 @@
                             <p class="text-xs text-gray-600 mt-1">—</p>
                         </div>
                         <div class="flex gap-2 mt-3">
-                            <!-- Removed "Use in recipe" per request -->
                             <button class="icon-btn" aria-label="Remove @item.Name" @onclick="@(() => RemoveItemAsync(item.Id))">
                                 <i class="bi bi-trash" aria-hidden="true"></i>
                             </button>
@@ -1105,7 +1108,6 @@
     <section id="settings" class="p-6 sm:p-6 lg:p-8 hidden">
         <h2 class="text-2xl font-bold mb-6">Settings</h2>
 
-        <!-- Database Test moved here -->
         <div class="space-y-3 mb-6">
             <button class="secondary-btn w-full" @onclick="RunTest">
                 <i class="bi bi-plug"></i><span>Test Connection</span>
@@ -1134,7 +1136,6 @@
                         </div>
                     </div>
 
-                    <!-- New, functional theme controls -->
                     <div class="flex flex-col gap-2">
                         <div class="flex justify-between items-center">
                             <div>
@@ -1161,7 +1162,6 @@
                 </div>
             </div>
 
-            <!-- Admin Settings (mockup) -->
             <div class="surface p-5 rounded-xl shadow-sm">
                 <h3 class="font-medium mb-4">Admin Settings</h3>
                 <div class="space-y-4">
@@ -1268,10 +1268,8 @@
     </div>
 </div>
 
-<!-- Scripts: mockup behaviors (retained, updated for recipes + edit modal context) -->
 <script>
     (function () {
-        // ===== Tab switching: use data-route to avoid Blazor routing =====
         const routes = ["#pantry","#shopping","#recipes","#expiring","#settings"];
 
         function showSection(route) {
@@ -1302,36 +1300,18 @@
         // Initial state
         showSection('#pantry');
 
-        // ===== Toggle check (visual-only) =====
-        document.querySelectorAll('[data-action="check"]').forEach(button => {
-            button.addEventListener('click', function () {
-                const icon = this.querySelector('i');
-                const isChecked = !icon.classList.contains('hidden');
-                if (isChecked) {
-                    icon.classList.add('hidden');
-                    this.setAttribute('aria-pressed', 'false');
-                    this.classList.remove('bg-indigo-600', 'border-indigo-600');
-                } else {
-                    icon.classList.remove('hidden');
-                    this.setAttribute('aria-pressed', 'true');
-                    this.classList.add('bg-indigo-600', 'border-indigo-600');
-                }
-            });
-        });
-
-        // ===== Theme manager (Dark Mode + Match system) =====
-        // Local storage key: 'pp_theme' -> values: 'system' | 'dark' | 'light'
+        // Theme manager
         const THEME_KEY = 'pp_theme';
         const darkCheckbox = document.getElementById('toggle-dark');
         const systemCheckbox = document.getElementById('toggle-system');
 
         function applyTheme(choice) {
             if (choice === 'system') {
-                document.documentElement.removeAttribute('data-theme'); // let prefers-color-scheme handle it
+                document.documentElement.removeAttribute('data-theme');
             } else {
                 document.documentElement.setAttribute('data-theme', choice);
             }
-            try { localStorage.setItem(THEME_KEY, choice); } catch (e) { /* ignore storage errors */ }
+            try { localStorage.setItem(THEME_KEY, choice); } catch (e) { }
             syncThemeUI(choice);
         }
 
@@ -1341,7 +1321,6 @@
 
             if (darkCheckbox) {
                 if (isSystem) {
-                    // disable manual control and reflect current OS preference
                     darkCheckbox.disabled = true;
                     const isDarkOS = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
                     darkCheckbox.checked = !!isDarkOS;
@@ -1354,17 +1333,15 @@
 
         function initTheme() {
             let stored = null;
-            try { stored = localStorage.getItem(THEME_KEY); } catch (e) { /* ignore */ }
+            try { stored = localStorage.getItem(THEME_KEY); } catch (e) { }
             if (!stored) stored = 'system';
             applyTheme(stored);
 
-            // Listen for system theme changes while in 'system' mode to update the little UI
             if (window.matchMedia) {
                 const mql = window.matchMedia('(prefers-color-scheme: dark)');
                 const handler = (e) => {
                     const current = (function() { try { return localStorage.getItem(THEME_KEY); } catch (e) { return 'system'; } })();
                     if (!current || current === 'system') {
-                        // refresh UI only; CSS handles look
                         syncThemeUI('system');
                     }
                 };
@@ -1385,7 +1362,6 @@
                 if (systemCheckbox.checked) {
                     applyTheme('system');
                 } else {
-                    // leave manual setting as the source of truth (dark checkbox's current state)
                     applyTheme(darkCheckbox && darkCheckbox.checked ? 'dark' : 'light');
                 }
             });
@@ -1393,7 +1369,6 @@
 
         initTheme();
 
-        // ===== Toast helper =====
         function showToast(text) {
             const toast = document.getElementById('toast');
             const toastText = document.getElementById('toast-text');
@@ -1407,23 +1382,13 @@
             }, 1500);
         }
 
-        // ===== Open/Close modals and set contextual data (mock behavior retained) =====
+        // Keep generic modal open/close + recipe context
         document.querySelectorAll('[data-action="open-modal"]').forEach(btn => {
             btn.addEventListener('click', function () {
                 const targetSel = this.getAttribute('data-target');
                 const modal = document.querySelector(targetSel);
                 if (!modal) return;
 
-                // Context for edit-item (mock static examples)
-                const itemName = this.getAttribute('data-item');
-                if (itemName && targetSel === '#edit-item-modal') {
-                    const span = modal.querySelector('#edit-item-name');
-                    const nameInput = modal.querySelector('#edit-name');
-                    if (span) span.textContent = itemName;
-                    if (nameInput) nameInput.value = itemName;
-                }
-
-                // Context for recipes
                 const recipeName = this.getAttribute('data-recipe');
                 if (recipeName && targetSel === '#recipe-modal') {
                     const title = modal.querySelector('#recipe-modal-title');
@@ -1461,63 +1426,6 @@
                     }
                 }
 
-                // Context for edit-shopping (mock static examples)
-                if (targetSel === '#edit-shopping-modal') {
-                    const name = this.getAttribute('data-name') || '';
-                    const qty = this.getAttribute('data-qty') || '';
-                    const unit = this.getAttribute('data-unit') || '';
-                    const category = this.getAttribute('data-category') || '';
-                    const source = this.getAttribute('data-source') || '';
-
-                    const nameInput = modal.querySelector('#edit-shop-name');
-                    const qtyInput = modal.querySelector('#edit-shop-qty');
-                    const unitSelect = modal.querySelector('#edit-shop-unit');
-                    const catSelect = modal.querySelector('#edit-shop-category');
-                    const sourceSelect = modal.querySelector('#edit-shop-source');
-
-                    if (nameInput) nameInput.value = name;
-                    if (qtyInput) qtyInput.value = qty;
-                    if (unitSelect) {
-                        let matched = false;
-                        [...unitSelect.options].forEach(opt => {
-                            if (opt.value === unit || opt.text === unit) {
-                                unitSelect.value = opt.value;
-                                matched = true;
-                            }
-                        });
-                        if (!matched) {
-                            unitSelect.value = 'custom-unit';
-                            const wrap = modal.querySelector('#edit-shop-unit-custom-wrap');
-                            if (wrap) wrap.classList.remove('hidden');
-                            const customInput = modal.querySelector('#edit-shop-unit-custom');
-                            if (customInput) customInput.value = unit;
-                        }
-                    }
-                    if (catSelect) {
-                        let matched = false;
-                        [...catSelect.options].forEach(opt => {
-                            if (opt.value === category || opt.text === category) {
-                                catSelect.value = opt.value;
-                                matched = true;
-                            }
-                        });
-                        if (!matched && category) {
-                            catSelect.value = 'custom-category';
-                            const wrap = modal.querySelector('#edit-shop-category-custom-wrap');
-                            if (wrap) wrap.classList.remove('hidden');
-                            const customInput = modal.querySelector('#edit-shop-category-custom');
-                            if (customInput) customInput.value = category;
-                        }
-                    }
-                    if (sourceSelect) {
-                        [...sourceSelect.options].forEach(opt => {
-                            if (opt.value === source || opt.text === source) {
-                                sourceSelect.value = opt.value;
-                            }
-                        });
-                    }
-                }
-
                 modal.classList.remove('hidden');
             });
         });
@@ -1531,7 +1439,6 @@
             });
         });
 
-        // ===== Generic toast actions =====
         document.querySelectorAll('[data-action="toast"]').forEach(btn => {
             btn.addEventListener('click', function () {
                 const text = this.getAttribute('data-text') || 'Action complete (mock).';
