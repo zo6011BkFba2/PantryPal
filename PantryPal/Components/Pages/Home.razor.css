@@ -2,7 +2,7 @@
    PantryPal Home (Components/Pages/Home.razor.css)
    - Uses global variables and utilities from app.css
    - Component-specific layout and UI
-   - Theme support via variables (no hard-coded colors)
+   - Theme support via variables (no hard-coded colors where feasible)
    ========================================================================== */
 
 /* ===== Layout wrappers ===== */
@@ -116,7 +116,6 @@ main.desktop-content {
         color: var(--color-primary);
     }
 
-/* Mobile bottom nav wrapper */
 .mobile-bottom-nav {
     background-color: var(--color-surface);
     box-shadow: var(--shadow-lg);
@@ -132,7 +131,7 @@ main.desktop-content {
         border-radius: var(--radius-full);
         background-color: var(--color-primary-weak);
         color: var(--color-primary-strong);
-        font-size: 0.75rem;
+        font-size: var(--font-size-xs);
         font-weight: 500;
     }
 
@@ -171,10 +170,11 @@ button .bi {
     color: var(--color-text);
 }
 
-/* ===== Card image common block ===== */
+/* ===== Card image ===== */
+/* Fixed height ensures reliable background rendering on all devices. */
 .card-image {
-    height: var(--space-20, 10rem); /* use existing --space-20, fallback to 10rem */
-    min-height: 10rem;
+    height: 10rem; /* mobile */
+    min-height: 8rem;
     width: 100%;
     position: relative;
     background-size: cover;
@@ -182,11 +182,10 @@ button .bi {
     background-repeat: no-repeat;
 }
 
-/* Larger image on wide screens */
 @media (min-width: 1024px) {
     .card-image {
-        height: 18rem; /* desktop: ~18rem */
-        min-height: 18rem;
+        height: 18rem; /* desktop: taller */
+        min-height: 12rem;
     }
 }
 
@@ -198,7 +197,7 @@ button .bi {
     border-radius: var(--radius-full);
     background: var(--color-surface);
     color: var(--color-text);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     font-weight: 500;
     display: inline-flex;
     align-items: center;
@@ -210,22 +209,23 @@ button .bi {
 .category-produce {
     background-color: #84cc16;
 }
-
+/* lime-500 */
 .category-dairy {
     background-color: #38BDF8;
 }
-
+/* sky-400 */
 .category-meat {
     background-color: #f87171;
 }
-
+/* red-400 */
 .category-pantry {
     background-color: #fbbf24;
 }
-
+/* amber-400 */
 .category-frozen {
     background-color: #60A5FA;
 }
+/* blue-400 */
 
 /* ===== Expiration borders ===== */
 .expiry-fresh {
@@ -323,9 +323,9 @@ button .bi {
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-md);
     background-color: var(--color-surface-weak);
-    color: #DC2626;
+    color: var(--color-danger);
     font-weight: 600;
-    border: 1px solid #FCA5A5;
+    border: 1px solid var(--color-red-100);
     cursor: pointer;
 }
 
@@ -373,7 +373,7 @@ button .bi {
     cursor: pointer;
     border-radius: var(--radius-full);
     height: 24px;
-    background-color: #d1d5db;
+    background-color: var(--color-surface-weak);
     transition: background-color var(--transition-mid);
     position: relative;
 }
@@ -385,7 +385,7 @@ button .bi {
         left: 2px;
         width: 20px;
         height: 20px;
-        background: #fff;
+        background: var(--color-surface);
         border-radius: var(--radius-full);
         transition: transform var(--transition-mid);
         box-shadow: 0 1px 2px rgba(0,0,0,0.15);
@@ -397,6 +397,16 @@ button .bi {
 
     .toggle-checkbox:checked + .toggle-label::after {
         transform: translateX(24px);
+    }
+
+/* Disabled state for toggle (used when "Match system theme" is enabled) */
+.toggle-checkbox[disabled] + .toggle-label {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+    .toggle-checkbox[disabled] + .toggle-label::after {
+        box-shadow: none;
     }
 
 /* ===== Form ===== */
@@ -550,5 +560,60 @@ button[aria-pressed="true"] .bi-check-lg {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* ===== Theme touches (inherit from variables) ===== */
-/* No extra dark/light blocks necessary—colors come from app.css variables */
+/* ===== Component icon wrappers (theme-aware) ===== */
+.icon-wrapper {
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+    background-color: var(--color-surface-weak);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon {
+    font-size: 1.25rem;
+    color: var(--color-primary); /* align with brand accent */
+}
+
+/* Profile icon wrapper */
+.profile-icon-wrapper {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-surface-weak);
+}
+
+/* Icon itself */
+.profile-icon {
+    font-size: 1.25rem;
+    color: var(--color-text-weak);
+}
+
+/* Border theme helper */
+.border-theme {
+    border-color: var(--color-border);
+}
+
+/* ===== Shopping list (theme-aware) ===== */
+.shopping-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color var(--transition-fast);
+    padding: var(--space-2);
+    border-radius: var(--radius-full);
+    background-color: var(--color-surface-weak);
+}
+
+    .shopping-btn:hover {
+        background-color: var(--color-gray-200);
+    }
+
+.shopping-icon {
+    color: var(--color-text-weak);
+}
+
+/* ===== End of file ===== */

@@ -257,11 +257,11 @@
 </nav>
 
 <!-- Desktop Sidebar -->
-<aside class="desktop-sidebar fixed h-full bg-white shadow-sm z-40" aria-label="Primary navigation">
+<aside class="desktop-sidebar fixed h-full surface shadow-sm z-40" aria-label="Primary navigation">
     <div class="p-6">
         <div class="flex items-center space-x-3 mb-8">
-            <div class="bg-indigo-100 p-2 rounded-lg" aria-hidden="true">
-                <i class="bi bi-box-seam text-indigo-600 text-xl"></i>
+            <div class="icon-wrapper">
+                <i class="bi bi-box-seam icon"></i>
             </div>
             <h1 class="text-xl font-bold">PantryPal</h1>
         </div>
@@ -291,14 +291,14 @@
             </a>
         </nav>
 
-        <div class="absolute bottom-0 left-0 right-0 p-6 border-t">
+        <div class="absolute bottom-0 left-0 right-0 p-6 border-t border-theme" aria-label="User profile">
             <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center" aria-hidden="true">
-                    <i class="bi bi-person text-indigo-600"></i>
+                <div class="profile-icon-wrapper">
+                    <i class="bi bi-person profile-icon"></i>
                 </div>
                 <div>
                     <p class="font-medium">John Doe</p>
-                    <p class="text-sm text-gray-500">Family Plan</p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Family Plan</p>
                 </div>
             </div>
         </div>
@@ -306,7 +306,7 @@
 </aside>
 
 <!-- Mobile Bottom Navigation -->
-<nav class="mobile-bottom-nav lg:hidden fixed bottom-0 left-0 right-0 w-full bg-white shadow-lg rounded-t-2xl z-50 thumb-zone" role="navigation" aria-label="Mobile sections">
+<nav class="mobile-bottom-nav lg:hidden fixed bottom-0 left-0 right-0 w-full surface shadow-lg rounded-t-2xl z-50 thumb-zone" role="navigation" aria-label="Mobile sections">
     <div class="flex justify-evenly py-4">
         <button class="mobile-nav-btn flex flex-col items-center text-gray-500" data-action="open-modal" data-target="#login-modal" aria-label="Open login">
             <i class="bi bi-person text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Login</span>
@@ -368,19 +368,19 @@
 
         <!-- Consolidated Insights -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" aria-label="Pantry insights">
-            <div class="bg-white p-4 rounded-xl shadow-sm">
+            <div class="surface p-4 rounded-xl shadow-sm">
                 <p class="text-sm text-gray-500">Expiring soon</p>
                 <p class="text-2xl font-bold">
                     @pantryItems.Count(i => IsExpiringSoon(i.ExpirationDate))
                 </p>
             </div>
-            <div class="bg-white p-4 rounded-xl shadow-sm">
+            <div class="surface p-4 rounded-xl shadow-sm">
                 <p class="text-sm text-gray-500">Expired</p>
                 <p class="text-2xl font-bold">
                     @pantryItems.Count(i => IsExpired(i.ExpirationDate))
                 </p>
             </div>
-            <div class="bg-white p-4 rounded-xl shadow-sm">
+            <div class="surface p-4 rounded-xl shadow-sm">
                 <p class="text-sm text-gray-500">Low stock</p>
                 <p class="text-2xl font-bold">
                     @pantryItems.Count(i => i.Quantity > 0 && i.Quantity <= 1)
@@ -390,7 +390,7 @@
 
         <!-- Nearby stores -->
         <div class="space-y-3 mb-8" aria-label="Nearby stores">
-            <div class="bg-white p-4 rounded-xl shadow-sm">
+            <div class="surface p-4 rounded-xl shadow-sm">
                 <div class="flex justify-between items-center">
                     <div class="flex items-center gap-3">
                         <i class="bi bi-geo-alt-fill text-indigo-600"></i>
@@ -403,7 +403,7 @@
                 </div>
             </div>
 
-            <div class="bg-white p-4 rounded-xl shadow-sm">
+            <div class="surface p-4 rounded-xl shadow-sm">
                 <div class="flex justify-between items-center">
                     <div class="flex items-center gap-3">
                         <i class="bi bi-geo-alt-fill text-indigo-600"></i>
@@ -420,8 +420,8 @@
         <!-- Pantry Items (dynamic) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <!-- Static formatting guides (kept) -->
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-fresh">
-                <div class="card-image bg-gray-200" aria-hidden="true"></div>
+            <div class="surface rounded-xl shadow-sm overflow-hidden expiry-fresh">
+                <div class="card-image surface-weak" aria-hidden="true"></div>
                 <div class="p-4">
                     <h3 class="font-medium">Apples</h3>
                     <p class="text-sm text-gray-500">5 pcs • Expires in 7 days</p>
@@ -445,8 +445,8 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
-                <div class="card-image bg-gray-300" aria-hidden="true"></div>
+            <div class="surface rounded-xl shadow-sm overflow-hidden expiry-soon">
+                <div class="card-image surface-weak" aria-hidden="true"></div>
                 <div class="p-4">
                     <h3 class="font-medium">Yogurt</h3>
                     <p class="text-sm text-gray-500">2 pcs • Expires in 2 days</p>
@@ -475,8 +475,8 @@
             @foreach (var item in FilteredSortedPantryItems)
             {
                 var cls = ExpiryClass(item);
-                <div class="bg-white rounded-xl shadow-sm overflow-hidden @cls">
-                    <div class="card-image bg-gray-200" aria-hidden="true"
+                <div class="surface rounded-xl shadow-sm overflow-hidden @cls">
+                    <div class="card-image surface-weak" aria-hidden="true"
                          style="background-image:url('@GetItemImage(item)')"></div>
                     <div class="p-4">
                         <h3 class="font-medium">@item.Name</h3>
@@ -684,11 +684,20 @@
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Shopping List</h2>
             <div class="flex items-center gap-2">
-                <button class="p-2 rounded-full bg-gray-100" aria-label="Add shopping item" data-action="open-modal" data-target="#add-shopping-modal">
-                    <i class="bi bi-plus-lg text-xl" aria-hidden="true"></i>
+                <!-- Add Shopping Item button -->
+                <button class="shopping-btn p-2 rounded-full surface-weak"
+                        aria-label="Add shopping item"
+                        data-action="open-modal"
+                        data-target="#add-shopping-modal">
+                    <i class="bi bi-plus-lg text-xl shopping-icon" aria-hidden="true"></i>
                 </button>
-                <button class="p-2 rounded-full bg-gray-100" aria-label="Generate from low stock" data-action="toast" data-text="Smart list generated (mock)">
-                    <i class="bi bi-magic text-xl" aria-hidden="true"></i>
+
+                <!-- Smart List button -->
+                <button class="shopping-btn p-2 rounded-full surface-weak"
+                        aria-label="Generate from low stock"
+                        data-action="toast"
+                        data-text="Smart list generated (mock)">
+                    <i class="bi bi-magic text-xl shopping-icon" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -702,7 +711,7 @@
         </div>
 
         <div class="space-y-4">
-            <div class="bg-white p-4 rounded-xl shadow-sm">
+            <div class="surface p-4 rounded-xl shadow-sm">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <button class="check-circle" aria-pressed="false" aria-label="Toggle Apples completed" data-action="check">
@@ -727,7 +736,7 @@
                 </div>
             </div>
 
-            <div class="bg-white p-4 rounded-xl shadow-sm">
+            <div class="surface p-4 rounded-xl shadow-sm">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <button class="check-circle" aria-pressed="false" aria-label="Toggle Yogurt completed" data-action="check">
@@ -752,7 +761,7 @@
                 </div>
             </div>
 
-            <div class="bg-white p-4 rounded-xl shadow-sm">
+            <div class="surface p-4 rounded-xl shadow-sm">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <button class="check-circle" aria-pressed="false" aria-label="Toggle Oats completed" data-action="check">
@@ -778,7 +787,7 @@
                 </div>
             </div>
 
-            <div class="bg-white p-4 rounded-xl shadow-sm">
+            <div class="surface p-4 rounded-xl shadow-sm">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <button class="check-circle" aria-pressed="false" aria-label="Toggle Honey completed" data-action="check">
@@ -960,7 +969,7 @@
             <div class="text-sm text-gray-500">Prioritizing items nearing expiration (non-expired only)</div>
         </div>
 
-        <div class="bg-white p-4 rounded-xl shadow-sm mb-4">
+        <div class="card p-4 rounded-xl shadow-sm mb-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:gap-3">
                 <label for="recipe-prompt" class="sr-only">AI recipe prompt</label>
                 <input id="recipe-prompt" type="text" class="input flex-1" placeholder="Describe what you want (e.g., quick breakfasts using apples)">
@@ -973,8 +982,8 @@
         </div>
 
         <div class="grid grid-cols-1 gap-5">
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                <div class="card-image bg-gray-200 relative" aria-hidden="true">
+            <div class="surface rounded-xl shadow-sm overflow-hidden">
+                <div class="card-image surface-weak relative" aria-hidden="true">
                     <div class="badge-time">
                         <i class="bi bi-clock text-amber-500 mr-1" aria-hidden="true"></i>
                         <span>10 mins</span>
@@ -998,8 +1007,8 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                <div class="card-image bg-gray-300 relative" aria-hidden="true">
+            <div class="surface rounded-xl shadow-sm overflow-hidden">
+                <div class="card-image surface-weak relative" aria-hidden="true">
                     <div class="badge-time">
                         <i class="bi bi-clock text-amber-500 mr-1" aria-hidden="true"></i>
                         <span>15 mins</span>
@@ -1067,8 +1076,8 @@
             @foreach (var item in pantryItems.Where(i => IsExpiringSoon(i.ExpirationDate) && !IsExpired(i.ExpirationDate)))
             {
                 var days = DaysUntil(item.ExpirationDate);
-                <div class="bg-white rounded-xl shadow-sm overflow-hidden expiry-soon">
-                    <div class="card-image bg-gray-300" aria-hidden="true"
+                <div class="surface rounded-xl shadow-sm overflow-hidden expiry-soon">
+                    <div class="card-image surface-weak" aria-hidden="true"
                          style="background-image:url('@GetItemImage(item)')"></div>
                     <div class="p-4">
                         <h3 class="font-medium">@item.Name</h3>
@@ -1110,7 +1119,7 @@
         </div>
 
         <div class="space-y-6">
-            <div class="bg-white p-5 rounded-xl shadow-sm">
+            <div class="surface p-5 rounded-xl shadow-sm">
                 <h3 class="font-medium mb-4">Preferences</h3>
                 <div class="space-y-4">
                     <div class="flex justify-between items-center">
@@ -1125,20 +1134,35 @@
                         </div>
                     </div>
 
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <p class="font-medium">Dark Mode</p>
+                    <!-- New, functional theme controls -->
+                    <div class="flex flex-col gap-2">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-medium">Dark Mode</p>
+                                <p class="text-sm text-gray-500">Use the dark color palette (when "Match system theme" is off)</p>
+                            </div>
+                            <div class="toggle">
+                                <input type="checkbox" id="toggle-dark" class="toggle-checkbox" />
+                                <label for="toggle-dark" class="toggle-label" aria-hidden="true"></label>
+                            </div>
                         </div>
-                        <div class="toggle">
-                            <input type="checkbox" id="toggle-dark" class="toggle-checkbox" />
-                            <label for="toggle-dark" class="toggle-label" aria-hidden="true"></label>
+
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-medium">Match system theme</p>
+                                <p class="text-sm text-gray-500">When enabled the app follows your OS light/dark setting</p>
+                            </div>
+                            <div class="toggle">
+                                <input type="checkbox" id="toggle-system" class="toggle-checkbox" />
+                                <label for="toggle-system" class="toggle-label" aria-hidden="true"></label>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Admin Settings (mockup) -->
-            <div class="bg-white p-5 rounded-xl shadow-sm">
+            <div class="surface p-5 rounded-xl shadow-sm">
                 <h3 class="font-medium mb-4">Admin Settings</h3>
                 <div class="space-y-4">
                     <div class="flex justify-between items-center">
@@ -1153,7 +1177,7 @@
                 </div>
             </div>
 
-            <div class="bg-white p-5 rounded-xl shadow-sm">
+            <div class="surface p-5 rounded-xl shadow-sm">
                 <div class="flex justify-between items-center">
                     <div>
                         <p class="font-medium">About PantryPal</p>
@@ -1295,17 +1319,79 @@
             });
         });
 
-        // ===== Toggle switches (preferences) =====
-        document.querySelectorAll('.toggle-checkbox').forEach(toggle => {
-            toggle.addEventListener('change', function () {
-                const label = this.nextElementSibling;
-                if (this.checked) {
-                    label.classList.add('bg-indigo-600');
+        // ===== Theme manager (Dark Mode + Match system) =====
+        // Local storage key: 'pp_theme' -> values: 'system' | 'dark' | 'light'
+        const THEME_KEY = 'pp_theme';
+        const darkCheckbox = document.getElementById('toggle-dark');
+        const systemCheckbox = document.getElementById('toggle-system');
+
+        function applyTheme(choice) {
+            if (choice === 'system') {
+                document.documentElement.removeAttribute('data-theme'); // let prefers-color-scheme handle it
+            } else {
+                document.documentElement.setAttribute('data-theme', choice);
+            }
+            try { localStorage.setItem(THEME_KEY, choice); } catch (e) { /* ignore storage errors */ }
+            syncThemeUI(choice);
+        }
+
+        function syncThemeUI(choice) {
+            const isSystem = choice === 'system';
+            if (systemCheckbox) systemCheckbox.checked = isSystem;
+
+            if (darkCheckbox) {
+                if (isSystem) {
+                    // disable manual control and reflect current OS preference
+                    darkCheckbox.disabled = true;
+                    const isDarkOS = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    darkCheckbox.checked = !!isDarkOS;
                 } else {
-                    label.classList.remove('bg-indigo-600');
+                    darkCheckbox.disabled = false;
+                    darkCheckbox.checked = (choice === 'dark');
+                }
+            }
+        }
+
+        function initTheme() {
+            let stored = null;
+            try { stored = localStorage.getItem(THEME_KEY); } catch (e) { /* ignore */ }
+            if (!stored) stored = 'system';
+            applyTheme(stored);
+
+            // Listen for system theme changes while in 'system' mode to update the little UI
+            if (window.matchMedia) {
+                const mql = window.matchMedia('(prefers-color-scheme: dark)');
+                const handler = (e) => {
+                    const current = (function() { try { return localStorage.getItem(THEME_KEY); } catch (e) { return 'system'; } })();
+                    if (!current || current === 'system') {
+                        // refresh UI only; CSS handles look
+                        syncThemeUI('system');
+                    }
+                };
+                if (mql.addEventListener) mql.addEventListener('change', handler);
+                else if (mql.addListener) mql.addListener(handler);
+            }
+        }
+
+        if (darkCheckbox) {
+            darkCheckbox.addEventListener('change', function () {
+                if (darkCheckbox.disabled) return;
+                applyTheme(darkCheckbox.checked ? 'dark' : 'light');
+            });
+        }
+
+        if (systemCheckbox) {
+            systemCheckbox.addEventListener('change', function () {
+                if (systemCheckbox.checked) {
+                    applyTheme('system');
+                } else {
+                    // leave manual setting as the source of truth (dark checkbox's current state)
+                    applyTheme(darkCheckbox && darkCheckbox.checked ? 'dark' : 'light');
                 }
             });
-        });
+        }
+
+        initTheme();
 
         // ===== Toast helper =====
         function showToast(text) {
