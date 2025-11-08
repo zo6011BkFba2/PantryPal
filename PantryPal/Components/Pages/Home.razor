@@ -255,6 +255,7 @@
     }
 
     // ===== Shopping list logic =====
+    // Existing sort (kept)
     private IEnumerable<ShoppingItem> ShoppingItemsSorted =>
         shoppingItems.OrderBy(s => s.IsChecked ? 1 : 0)
                      .ThenBy(s => (s.Category ?? "~").Trim())
@@ -356,6 +357,34 @@
     {
         var count = await ShoppingService.AddCheckedItemsToPantryAsync();
         await RefreshAllAsync();
+    }
+
+    // ===== Shopping filters (category + search, mirroring pantry) =====
+    private string selectedShopCategory = "All";
+    private string shopSearchTerm = "";
+
+    private IEnumerable<string> DistinctShopCategories =>
+        new[] { "All" }.Concat(
+            shoppingItems
+                .Select(s => (s.Category ?? "").Trim())
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(c => c)
+        );
+
+    private IEnumerable<ShoppingItem> FilteredSortedShoppingItems =>
+        shoppingItems
+            .Where(s => selectedShopCategory == "All" ||
+                        string.Equals(s.Category?.Trim() ?? "", selectedShopCategory, StringComparison.OrdinalIgnoreCase))
+            .Where(s => string.IsNullOrWhiteSpace(shopSearchTerm) ||
+                        (s.Name ?? "").IndexOf(shopSearchTerm, StringComparison.OrdinalIgnoreCase) >= 0)
+            .OrderBy(s => s.IsChecked ? 1 : 0)
+            .ThenBy(s => (s.Category ?? "~").Trim())
+            .ThenBy(s => (s.Name ?? "~").Trim());
+
+    private void SetShopCategory(string cat)
+    {
+        selectedShopCategory = cat;
     }
 }
 
@@ -792,7 +821,16 @@
     <section id="shopping" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Shopping List</h2>
-            <div class="flex items-center gap-2">
+            <div class="flex space-x-2 items-center" role="group" aria-label="Shopping actions">
+                <div class="searchbar w-56">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input class="search-input"
+                           type="text"
+                           placeholder="Search shopping items..."
+                           @bind="shopSearchTerm"
+                           aria-label="Search shopping items by name">
+                </div>
+
                 <button class="shopping-btn p-2 rounded-full surface-weak"
                         aria-label="Add shopping item"
                         @onclick="OpenAddShoppingAsync">
@@ -807,6 +845,15 @@
             </div>
         </div>
 
+        <!-- Category Filters (functional, mirroring pantry) -->
+        <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Shopping category filters">
+            @foreach (var cat in DistinctShopCategories)
+            {
+                var active = string.Equals(selectedShopCategory, cat, StringComparison.OrdinalIgnoreCase);
+                <button class="chip @(active ? "chip-active" : "")" @onclick="@(() => SetShopCategory(cat))">@cat</button>
+            }
+        </div>
+
         <div class="mb-4">
             <button class="primary-btn w-full" aria-label="Add checked items to pantry"
                     @onclick="AddCheckedToPantryAsync">
@@ -816,13 +863,13 @@
         </div>
 
         <div class="space-y-4" aria-live="polite">
-            @if (!ShoppingItemsSorted.Any())
+            @if (!FilteredSortedShoppingItems.Any())
             {
-                <div class="text-sm text-gray-500">No shopping items yet. Add some or generate from low stock.</div>
+                <div class="text-sm text-gray-500">No shopping items match your filters. Clear search or pick another category.</div>
             }
             else
             {
-                @foreach (var s in ShoppingItemsSorted)
+                @foreach (var s in FilteredSortedShoppingItems)
                 {
                     <div class="surface p-4 rounded-xl shadow-sm">
                         <div class="flex items-center justify-between">
