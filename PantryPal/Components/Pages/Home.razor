@@ -1,9 +1,11 @@
 ﻿@using PantryPal.Models
 @using Microsoft.AspNetCore.Components.Forms
+@inject PantryPal.Services.Abstractions.ISettingsService SettingsService
+@inject Microsoft.JSInterop.IJSRuntime JS
 
 @page "/"
 
-@inject PantryPal.Services.DatabaseService? DbService
+@inject PantryPal.Services.Abstractions.IDatabaseService? DbService
 @inject PantryPal.Services.Abstractions.IPantryService PantryService
 @inject PantryPal.Services.Abstractions.IShoppingService ShoppingService
 
@@ -54,8 +56,42 @@
     private PantryItem editModel = new PantryItem();
     private int editItemId = 0;
 
-    // Settings: alert days for Expiring tab and expiry color badges
+    // ===== Settings persistence (auto-save on change)
+    private AppSettings? currentSettings;
     private int alertDays = 3;
+    private bool darkMode = false;
+    private bool matchSystemTheme = true;
+
+    private async Task LoadSettingsAsync()
+    {
+        currentSettings = await SettingsService.GetAsync();
+        alertDays = currentSettings.AlertDays;
+        darkMode = currentSettings.DarkMode;
+        matchSystemTheme = currentSettings.MatchSystemTheme;
+        await ApplyThemeAsync(); // Sync UI theme on load
+    }
+
+    private async Task SaveSettingsAsync()
+    {
+        if (currentSettings is null) return;
+        currentSettings.AlertDays = alertDays;
+        currentSettings.DarkMode = darkMode;
+        currentSettings.MatchSystemTheme = matchSystemTheme;
+        await SettingsService.SaveAsync(currentSettings);
+    }
+
+    private async Task ApplyThemeAsync()
+    {
+        // Persist theme choice to localStorage and apply to <html data-theme> immediately
+        var choice = matchSystemTheme ? "system" : (darkMode ? "dark" : "light");
+        var script = @"
+            (function(choice){
+              try { localStorage.setItem('pp_theme', choice); } catch(e){}
+              if (choice === 'system') { document.documentElement.removeAttribute('data-theme'); }
+              else { document.documentElement.setAttribute('data-theme', choice); }
+            })";
+        await JS.InvokeVoidAsync("eval", script + $"('{choice}')");
+    }
 
     // Staged images for add/edit modals (data URLs for preview only)
     private string? addImageDataUrl = null;
@@ -116,6 +152,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadSettingsAsync();
         pantryItems = await PantryService.GetAllAsync();
         shoppingItems = await ShoppingService.GetAllAsync();
     }
@@ -464,7 +501,7 @@
         <a href="javascript:void(0)" data-route="#expiring" class="mobile-nav-btn flex flex-col items-center text-gray-500" aria-label="Expiring Soon">
             <i class="bi bi-alarm text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Expiring</span>
         </a>
-        <a href="javascript:void(0)" data-route="#settings" class="mobile-nav-btn flex flex-col items-center text-gray-500" aria-label="Settings">
+        <a href="javascript:void(0)" data-route="#settings" class="mobile-nav-btn flex flex col items-center text-gray-500" aria-label="Settings">
             <i class="bi bi-gear-fill text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Settings</span>
         </a>
     </div>
@@ -1178,7 +1215,14 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <label for="alert-days" class="sr-only">Alert days</label>
-                            <input id="alert-days" type="number" min="0" max="30" class="input w-20" @bind="alertDays" />
+                            <input id="alert-days"
+                                   type="number"
+                                   min="0"
+                                   max="30"
+                                   class="input w-20"
+                                   @bind="alertDays"
+                                   @bind:event="onchange"
+                                   @bind:after="async () => await SaveSettingsAsync()" />
                             <button class="secondary-btn" data-action="open-modal" data-target="#notification-modal">Advanced</button>
                         </div>
                     </div>
@@ -1190,7 +1234,13 @@
                                 <p class="text-sm text-gray-500">Use the dark color palette (when "Match system theme" is off)</p>
                             </div>
                             <div class="toggle">
-                                <input type="checkbox" id="toggle-dark" class="toggle-checkbox" />
+                                <input type="checkbox"
+                                       id="toggle-dark"
+                                       class="toggle-checkbox"
+                                       @bind="darkMode"
+                                       @bind:event="onchange"
+                                       disabled="@(matchSystemTheme ? true : null)"
+                                       @bind:after="async () => { await SaveSettingsAsync(); await ApplyThemeAsync(); }" />
                                 <label for="toggle-dark" class="toggle-label" aria-hidden="true"></label>
                             </div>
                         </div>
@@ -1201,7 +1251,12 @@
                                 <p class="text-sm text-gray-500">When enabled the app follows your OS light/dark setting</p>
                             </div>
                             <div class="toggle">
-                                <input type="checkbox" id="toggle-system" class="toggle-checkbox" />
+                                <input type="checkbox"
+                                       id="toggle-system"
+                                       class="toggle-checkbox"
+                                       @bind="matchSystemTheme"
+                                       @bind:event="onchange"
+                                       @bind:after="async () => { await SaveSettingsAsync(); await ApplyThemeAsync(); }" />
                                 <label for="toggle-system" class="toggle-label" aria-hidden="true"></label>
                             </div>
                         </div>
@@ -1347,10 +1402,8 @@
         // Initial state
         showSection('#pantry');
 
-        // Theme manager
+        // Theme manager (Blazor applies actual choice via ApplyThemeAsync)
         const THEME_KEY = 'pp_theme';
-        const darkCheckbox = document.getElementById('toggle-dark');
-        const systemCheckbox = document.getElementById('toggle-system');
 
         function applyTheme(choice) {
             if (choice === 'system') {
@@ -1359,23 +1412,6 @@
                 document.documentElement.setAttribute('data-theme', choice);
             }
             try { localStorage.setItem(THEME_KEY, choice); } catch (e) { }
-            syncThemeUI(choice);
-        }
-
-        function syncThemeUI(choice) {
-            const isSystem = choice === 'system';
-            if (systemCheckbox) systemCheckbox.checked = isSystem;
-
-            if (darkCheckbox) {
-                if (isSystem) {
-                    darkCheckbox.disabled = true;
-                    const isDarkOS = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                    darkCheckbox.checked = !!isDarkOS;
-                } else {
-                    darkCheckbox.disabled = false;
-                    darkCheckbox.checked = (choice === 'dark');
-                }
-            }
         }
 
         function initTheme() {
@@ -1383,37 +1419,9 @@
             try { stored = localStorage.getItem(THEME_KEY); } catch (e) { }
             if (!stored) stored = 'system';
             applyTheme(stored);
-
-            if (window.matchMedia) {
-                const mql = window.matchMedia('(prefers-color-scheme: dark)');
-                const handler = (e) => {
-                    const current = (function() { try { return localStorage.getItem(THEME_KEY); } catch (e) { return 'system'; } })();
-                    if (!current || current === 'system') {
-                        syncThemeUI('system');
-                    }
-                };
-                if (mql.addEventListener) mql.addEventListener('change', handler);
-                else if (mql.addListener) mql.addListener(handler);
-            }
         }
 
-        if (darkCheckbox) {
-            darkCheckbox.addEventListener('change', function () {
-                if (darkCheckbox.disabled) return;
-                applyTheme(darkCheckbox.checked ? 'dark' : 'light');
-            });
-        }
-
-        if (systemCheckbox) {
-            systemCheckbox.addEventListener('change', function () {
-                if (systemCheckbox.checked) {
-                    applyTheme('system');
-                } else {
-                    applyTheme(darkCheckbox && darkCheckbox.checked ? 'dark' : 'light');
-                }
-            });
-        }
-
+        // Initialize theme once on load. UI state of switches is controlled by Blazor bindings.
         initTheme();
 
         // Toast helper

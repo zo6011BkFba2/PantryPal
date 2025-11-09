@@ -2,10 +2,11 @@
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
+using PantryPal.Services.Abstractions;
 
 namespace PantryPal.Services
 {
-    public class DatabaseService
+    public class DatabaseService : IDatabaseService
     {
         private readonly IConfiguration _config;
 

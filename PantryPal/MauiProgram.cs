@@ -30,10 +30,11 @@ namespace PantryPal
             builder.Logging.AddDebug();
 #endif
 
-            // Register services
-            builder.Services.AddSingleton<Services.DatabaseService>();
+            // Register services using abstractions
+            builder.Services.AddSingleton<IDatabaseService, DatabaseService>();
             builder.Services.AddSingleton<IPantryService, PantryService>();
             builder.Services.AddSingleton<IShoppingService, ShoppingService>();
+            builder.Services.AddSingleton<ISettingsService, SettingsService>();
 
             return builder.Build();
         }
