@@ -8,6 +8,7 @@
 @inject PantryPal.Services.Abstractions.IDatabaseService? DbService
 @inject PantryPal.Services.Abstractions.IPantryService PantryService
 @inject PantryPal.Services.Abstractions.IShoppingService ShoppingService
+@inject PantryPal.Services.Abstractions.IRecipeService RecipeService
 
 @code {
     // ===== Connection test (Settings section)
@@ -155,12 +156,19 @@
         await LoadSettingsAsync();
         pantryItems = await PantryService.GetAllAsync();
         shoppingItems = await ShoppingService.GetAllAsync();
+
+        // Recipes
+        recipes = await RecipeService.GetAllAsync();
+        recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
+        selectedRecipeCategory = selectedRecipeCategory is null ? "All" : selectedRecipeCategory;
     }
 
     private async Task RefreshAllAsync()
     {
         pantryItems = await PantryService.GetAllAsync();
         shoppingItems = await ShoppingService.GetAllAsync();
+        recipes = await RecipeService.GetAllAsync();
+        recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
         StateHasChanged();
     }
 
@@ -291,7 +299,6 @@
     }
 
     // ===== Shopping list logic =====
-    // Existing sort (kept)
     private IEnumerable<ShoppingItem> ShoppingItemsSorted =>
         shoppingItems.OrderBy(s => s.IsChecked ? 1 : 0)
                      .ThenBy(s => (s.Category ?? "~").Trim())
@@ -421,6 +428,166 @@
     private void SetShopCategory(string cat)
     {
         selectedShopCategory = cat;
+    }
+
+    // ===== Recipes (real CRUD, blank add only) =====
+    private List<Recipe> recipes = new();
+    private List<string> recipeCategories = new() { "All" };
+    private string selectedRecipeCategory = "All";
+    private string recipeSearchTerm = "";
+
+    private bool showAddRecipeModal = false;
+    private bool showEditRecipeModal = false;
+
+    private Recipe recipeAddModel = new Recipe
+    {
+        Name = "",
+        Category = "",
+        CookTimeMinutes = 0,
+        Servings = 1,
+        Description = "",
+        Ingredients = "",
+        Nutrition = "",
+        ImageBlob = null,
+        ImageMime = null
+    };
+
+    private Recipe recipeEditModel = new Recipe();
+    private int editRecipeId = 0;
+
+    private IEnumerable<Recipe> FilteredSortedRecipes =>
+        recipes
+            .Where(r => selectedRecipeCategory == "All" ||
+                        string.Equals(r.Category?.Trim() ?? "", selectedRecipeCategory, StringComparison.OrdinalIgnoreCase))
+            .Where(r =>
+                string.IsNullOrWhiteSpace(recipeSearchTerm) ||
+                (r.Name ?? "").IndexOf(recipeSearchTerm, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (r.Description ?? "").IndexOf(recipeSearchTerm, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (r.Ingredients ?? "").IndexOf(recipeSearchTerm, StringComparison.OrdinalIgnoreCase) >= 0
+            )
+            .OrderBy(r => (r.Category ?? "~").Trim())
+            .ThenBy(r => (r.Name ?? "~").Trim());
+
+    private void SetRecipeCategory(string cat)
+    {
+        selectedRecipeCategory = cat;
+    }
+
+    private bool IsRecipeAddValid =>
+        !string.IsNullOrWhiteSpace(recipeAddModel.Name) &&
+        recipeAddModel.Servings > 0 &&
+        recipeAddModel.CookTimeMinutes >= 0;
+
+    private bool IsRecipeEditValid =>
+        editRecipeId > 0 &&
+        !string.IsNullOrWhiteSpace(recipeEditModel.Name) &&
+        recipeEditModel.Servings > 0 &&
+        recipeEditModel.CookTimeMinutes >= 0;
+
+    private static string? BuildRecipeImageDataUrl(Recipe r)
+    {
+        if (r.ImageBlob is null || r.ImageBlob.Length == 0) return null;
+        var m = string.IsNullOrWhiteSpace(r.ImageMime) ? "image/png" : r.ImageMime!;
+        var b64 = Convert.ToBase64String(r.ImageBlob);
+        return $"data:{m};base64,{b64}";
+    }
+
+    private async Task OnAddRecipeImageSelected(InputFileChangeEventArgs e)
+    {
+        var (bytes, mime) = await ReadBytesAsync(e.File);
+        recipeAddModel.ImageBlob = bytes;
+        recipeAddModel.ImageMime = string.IsNullOrWhiteSpace(mime) ? "image/png" : mime;
+        StateHasChanged();
+    }
+
+    private async Task OnEditRecipeImageSelected(InputFileChangeEventArgs e)
+    {
+        var (bytes, mime) = await ReadBytesAsync(e.File);
+        recipeEditModel.ImageBlob = bytes;
+        recipeEditModel.ImageMime = string.IsNullOrWhiteSpace(mime) ? "image/png" : mime;
+        StateHasChanged();
+    }
+
+    private void OpenAddRecipe(string? presetCategory = null)
+    {
+        recipeAddModel = new Recipe
+        {
+            Name = "",
+            Category = "",
+            CookTimeMinutes = 0,
+            Servings = 1,
+            Description = "",
+            Ingredients = "",
+            Nutrition = "",
+            ImageBlob = null,
+            ImageMime = null
+        };
+        showAddRecipeModal = true;
+    }
+
+    private async Task SaveRecipeAddAsync()
+    {
+        if (!IsRecipeAddValid) return;
+
+        var r = new Recipe
+        {
+            Name = recipeAddModel.Name.Trim(),
+            Category = (recipeAddModel.Category ?? "").Trim(),
+            CookTimeMinutes = recipeAddModel.CookTimeMinutes,
+            Servings = recipeAddModel.Servings,
+            Description = (recipeAddModel.Description ?? "").Trim(),
+            Ingredients = (recipeAddModel.Ingredients ?? "").Trim(),
+            Nutrition = (recipeAddModel.Nutrition ?? "").Trim(),
+            ImageBlob = recipeAddModel.ImageBlob,
+            ImageMime = recipeAddModel.ImageMime
+        };
+
+        await RecipeService.AddAsync(r);
+        recipes = await RecipeService.GetAllAsync();
+        recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
+        showAddRecipeModal = false;
+    }
+
+    private void OpenEditRecipe(Recipe r)
+    {
+        editRecipeId = r.Id;
+        recipeEditModel = new Recipe
+        {
+            Id = r.Id,
+            Name = r.Name,
+            Category = r.Category,
+            CookTimeMinutes = r.CookTimeMinutes,
+            Servings = r.Servings,
+            Description = r.Description,
+            Ingredients = r.Ingredients,
+            Nutrition = r.Nutrition,
+            ImageBlob = r.ImageBlob,
+            ImageMime = r.ImageMime
+        };
+        showEditRecipeModal = true;
+    }
+
+    private async Task SaveRecipeEditAsync()
+    {
+        if (!IsRecipeEditValid) return;
+
+        recipeEditModel.Name = recipeEditModel.Name.Trim();
+        recipeEditModel.Category = (recipeEditModel.Category ?? "").Trim();
+        recipeEditModel.Description = (recipeEditModel.Description ?? "").Trim();
+        recipeEditModel.Ingredients = (recipeEditModel.Ingredients ?? "").Trim();
+        recipeEditModel.Nutrition = (recipeEditModel.Nutrition ?? "").Trim();
+
+        await RecipeService.UpdateAsync(recipeEditModel);
+        recipes = await RecipeService.GetAllAsync();
+        recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
+        showEditRecipeModal = false;
+    }
+
+    private async Task DeleteRecipeAsync(int id)
+    {
+        await RecipeService.DeleteAsync(id);
+        recipes = await RecipeService.GetAllAsync();
+        recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
     }
 }
 
@@ -564,7 +731,7 @@
             </div>
         </div>
 
-        <!-- Nearby stores (kept static for UX scaffolding) -->
+        <!-- Nearby stores (static) -->
         <div class="space-y-3 mb-8" aria-label="Nearby stores">
             <div class="surface p-4 rounded-xl shadow-sm">
                 <div class="flex justify-between items-center">
@@ -595,7 +762,7 @@
 
         <!-- Pantry Items (dynamic) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <!-- Formatting guides (kept) -->
+            <!-- Example formatting card kept -->
             <div class="surface rounded-xl shadow-sm overflow-hidden expiry-fresh">
                 <div class="card-image surface-weak" aria-hidden="true"></div>
                 <div class="p-4">
@@ -646,7 +813,6 @@
                 </div>
             </div>
 
-            <!-- Dynamic pantry items -->
             @foreach (var item in FilteredSortedPantryItems)
             {
                 var cls = ExpiryClass(item);
@@ -700,7 +866,7 @@
         </div>
     </section>
 
-    <!-- Add Item Modal (strict validation) + image upload -->
+    <!-- Add Item Modal -->
     <div id="add-item-modal" class="modal-backdrop @(showAddItemModal ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="add-item-title">
         <div class="modal-card @(showAddItemModal ? "anim-in" : "")" role="document">
             <div class="modal-header">
@@ -885,7 +1051,7 @@
             </div>
         </div>
 
-        <!-- Category Filters (functional, mirroring pantry) -->
+        <!-- Category Filters (functional) -->
         <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Shopping category filters">
             @foreach (var cat in DistinctShopCategories)
             {
@@ -1053,102 +1219,230 @@
         </div>
     </div>
 
-    <!-- Recipe Suggestions (mock) -->
+    <!-- Recipe Suggestions & Management (real) -->
     <section id="recipes" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
-            <h2 class="text-2xl font-bold">Recipe Ideas</h2>
-            <div class="text-sm text-gray-500">Prioritizing items nearing expiration (non-expired only)</div>
+            <h2 class="text-2xl font-bold">Recipes</h2>
+            <div class="flex items-center gap-2">
+                <div class="searchbar w-64">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input class="search-input"
+                           type="text"
+                           placeholder="Search recipes by name, description, or ingredients..."
+                           @bind="recipeSearchTerm"
+                           aria-label="Search recipes">
+                </div>
+
+                <!-- Single Add recipe button (blank only) -->
+                <button class="shopping-btn p-2 rounded-full surface-weak" aria-label="Add recipe" @onclick="@(() => { OpenAddRecipe(null); })">
+                    <i class="bi bi-plus-lg text-xl shopping-icon" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
 
-        <div class="card p-4 rounded-xl shadow-sm mb-4">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:gap-3">
-                <label for="recipe-prompt" class="sr-only">AI recipe prompt</label>
-                <input id="recipe-prompt" type="text" class="input flex-1" placeholder="Describe what you want (e.g., quick breakfasts using apples)">
-                <div class="flex gap-2 mt-3 sm:mt-0">
-                    <button class="secondary-btn" data-action="toast" data-text="Regenerated using all pantry (mock)">Regenerate from all pantry</button>
-                    <button class="primary-btn" data-action="toast" data-text="Regenerated using expiring items (mock)">Regenerate from expiring</button>
-                </div>
-            </div>
-            <p class="text-xs text-gray-500 mt-2">Mock AI prompter: no real generation. Buttons will refresh suggestions (mock).</p>
+        <!-- Recipe category filters -->
+        <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Recipe category filters">
+            @foreach (var cat in recipeCategories)
+            {
+                var active = string.Equals(selectedRecipeCategory, cat, StringComparison.OrdinalIgnoreCase);
+                <button class="chip @(active ? "chip-active" : "")" @onclick="@(() => SetRecipeCategory(cat))">@cat</button>
+            }
         </div>
 
-        <div class="grid grid-cols-1 gap-5">
-            <div class="surface rounded-xl shadow-sm overflow-hidden">
-                <div class="card-image surface-weak relative" aria-hidden="true">
-                    <div class="badge-time">
-                        <i class="bi bi-clock text-amber-500 mr-1" aria-hidden="true"></i>
-                        <span>10 mins</span>
-                    </div>
-                    <button class="favorite-btn" data-action="toast" data-text="Added to favorites (mock)" aria-label="Favorite Apple Yogurt Parfait">
-                        <i class="bi bi-heart"></i>
-                    </button>
-                </div>
-                <div class="p-4">
-                    <h3 class="font-bold text-lg mb-2">Apple Yogurt Parfait</h3>
-                    <p class="text-gray-600 text-sm mb-3">Layered apples, yogurt, oats, and honey.</p>
-                    <div class="flex justify-between items-center">
-                        <div class="flex gap-2">
-                            <span class="tag">Breakfast</span>
+        <div class="grid grid-cols-1 gap-5" aria-live="polite">
+            @if (!FilteredSortedRecipes.Any())
+            {
+                <div class="text-sm text-gray-500">No recipes match your filters. Try another search or category.</div>
+            }
+            else
+            {
+                @foreach (var r in FilteredSortedRecipes)
+                {
+                    var img = BuildRecipeImageDataUrl(r);
+                    <div class="surface rounded-xl shadow-sm overflow-hidden">
+                        @if (!string.IsNullOrWhiteSpace(img))
+                        {
+                            <div class="card-image surface-weak relative" aria-hidden="true" style="background-image:url('@img')"></div>
+                        }
+                        else
+                        {
+                            <div class="card-image surface-weak relative" aria-hidden="true"></div>
+                        }
+                        <div class="p-4">
+                            <div class="flex justify-between items-start">
+                                <div class="flex-1 pr-2">
+                                    <h3 class="font-bold text-lg mb-1">@r.Name</h3>
+                                    <p class="text-gray-600 text-sm mb-2">@r.Description</p>
+                                    <p class="text-sm text-gray-500 mb-2">
+                                        <span class="tag">@(!string.IsNullOrWhiteSpace(r.Category) ? r.Category : "Uncategorized")</span>
+                                        <span class="tag">Cook: @r.CookTimeMinutes mins</span>
+                                        <span class="tag">Serves: @r.Servings</span>
+                                    </p>
+                                    <h4 class="font-medium mb-1">Ingredients</h4>
+                                    <ul class="list-disc list-inside text-sm text-gray-700 mb-3">
+                                        @foreach (var line in (r.Ingredients ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                                        {
+                                            <li>@line</li>
+                                        }
+                                    </ul>
+                                    <h4 class="font-medium mb-1">Nutritional insights</h4>
+                                    <p class="text-xs text-gray-600">@(!string.IsNullOrWhiteSpace(r.Nutrition) ? r.Nutrition : "—")</p>
+                                </div>
+                                <!-- Edit/Delete submenu -->
+                                <div class="relative">
+                                    <button class="icon-btn" aria-haspopup="true" aria-expanded="false">
+                                        <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="absolute right-0 mt-2 surface rounded shadow-sm border-theme hidden recipe-menu" role="menu" aria-label="Recipe actions">
+                                        <button class="secondary-btn w-full" role="menuitem" @onclick="@(() => OpenEditRecipe(r))">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i><span>Edit</span>
+                                        </button>
+                                        <button class="danger-outline-btn w-full" role="menuitem" @onclick="@(() => DeleteRecipeAsync(r.Id))">
+                                            <i class="bi bi-trash" aria-hidden="true"></i><span>Delete</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="flex gap-2">
-                            <button class="secondary-btn text-sm" aria-label="Save Apple Yogurt Parfait" data-action="toast" data-text="Recipe saved (mock)">Save</button>
-                            <button class="primary-btn text-sm" aria-label="View Apple Yogurt Parfait" data-action="open-modal" data-target="#recipe-modal" data-recipe="Apple Yogurt Parfait">View</button>
-                        </div>
                     </div>
-                </div>
-            </div>
-
-            <div class="surface rounded-xl shadow-sm overflow-hidden">
-                <div class="card-image surface-weak relative" aria-hidden="true">
-                    <div class="badge-time">
-                        <i class="bi bi-clock text-amber-500 mr-1" aria-hidden="true"></i>
-                        <span>15 mins</span>
-                    </div>
-                    <button class="favorite-btn" data-action="toast" data-text="Added to favorites (mock)" aria-label="Favorite Milk Toast">
-                        <i class="bi bi-heart"></i>
-                    </button>
-                </div>
-                <div class="p-4">
-                    <h3 class="font-bold text-lg mb-2">Milk Toast</h3>
-                    <p class="text-gray-600 text-sm mb-3">Warm milk poured over toasted bread with cinnamon.</p>
-                    <div class="flex justify-between items-center">
-                        <div class="flex gap-2">
-                            <span class="tag">Snack</span>
-                        </div>
-                        <div class="flex gap-2">
-                            <button class="secondary-btn text-sm" aria-label="Save Milk Toast" data-action="toast" data-text="Recipe saved (mock)">Save</button>
-                            <button class="primary-btn text-sm" aria-label="View Milk Toast" data-action="open-modal" data-target="#recipe-modal" data-recipe="Milk Toast">View</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                }
+            }
         </div>
     </section>
 
-    <!-- Recipe Modal (mockup retained) -->
-    <div id="recipe-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title">
-        <div class="modal-card" role="document">
+    <!-- Add Recipe Modal -->
+    <div id="add-recipe-modal" class="modal-backdrop @(showAddRecipeModal ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="add-recipe-title">
+        <div class="modal-card @(showAddRecipeModal ? "anim-in" : "")" role="document">
             <div class="modal-header">
-                <h3 id="recipe-modal-title" class="text-lg font-bold">Recipe</h3>
-                <button class="icon-btn" aria-label="Close recipe modal" data-action="close-modal" data-target="#recipe-modal">
+                <h3 id="add-recipe-title" class="text-lg font-bold">Add Recipe</h3>
+                <button class="icon-btn" aria-label="Close add recipe modal" @onclick="() => showAddRecipeModal = false">
                     <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
                 </button>
             </div>
+
             <div class="modal-body">
-                <p class="text-sm text-gray-600 mb-2" id="recipe-desc">Description</p>
-                <p class="text-sm text-gray-600 mb-4" id="recipe-meta">Cook time: — mins • Servings: 1</p>
+                <div class="form-field">
+                    <label class="label" for="add-recipe-name">Name</label>
+                    <input id="add-recipe-name" type="text" class="input" placeholder="e.g. Apple Yogurt Parfait" @bind="recipeAddModel.Name">
+                </div>
 
-                <h4 class="font-medium mb-2">Ingredients</h4>
-                <ul class="list-disc list-inside text-sm text-gray-700 mb-4" id="recipe-ingredients">
-                    <li>Ingredient — qty unit</li>
-                </ul>
+                <div class="form-field">
+                    <label class="label" for="add-recipe-category">Category</label>
+                    <input id="add-recipe-category" type="text" class="input" placeholder="e.g. Breakfast" @bind="recipeAddModel.Category">
+                </div>
 
-                <h4 class="font-medium mb-2">Nutritional insights</h4>
-                <p class="text-xs text-gray-600 mb-4" id="recipe-nutrition">—</p>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="form-field">
+                        <label class="label" for="add-recipe-time">Cook time (mins)</label>
+                        <input id="add-recipe-time" type="number" class="input" min="0" @bind="recipeAddModel.CookTimeMinutes">
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="add-recipe-servings">Servings</label>
+                        <input id="add-recipe-servings" type="number" class="input" min="1" @bind="recipeAddModel.Servings">
+                    </div>
+                </div>
 
-                <div class="flex gap-2">
-                    <button class="primary-btn flex-1" aria-label="Start cooking" data-action="toast" data-text="Cooking started (mock)">Cook Now</button>
-                    <button class="secondary-btn flex-1" aria-label="Save recipe" data-action="toast" data-text="Recipe saved (mock)">Save</button>
+                <div class="form-field">
+                    <label class="label" for="add-recipe-desc">Description</label>
+                    <textarea id="add-recipe-desc" class="input" rows="3" placeholder="Short description" @bind="recipeAddModel.Description"></textarea>
+                </div>
+
+                <div class="form-field">
+                    <label class="label" for="add-recipe-ingredients">Ingredients (one per line)</label>
+                    <textarea id="add-recipe-ingredients" class="input" rows="4" placeholder="Ingredient — qty unit" @bind="recipeAddModel.Ingredients"></textarea>
+                </div>
+
+                <div class="form-field">
+                    <label class="label" for="add-recipe-nutrition">Nutrition notes</label>
+                    <textarea id="add-recipe-nutrition" class="input" rows="2" placeholder="Calories, macros, etc." @bind="recipeAddModel.Nutrition"></textarea>
+                </div>
+
+                <div class="form-field">
+                    <label class="label" for="add-recipe-photo">Photo (optional)</label>
+                    <InputFile id="add-recipe-photo" OnChange="OnAddRecipeImageSelected" accept="image/*" />
+                </div>
+
+                <div class="pt-2 text-sm" aria-live="polite">
+                    @if (!IsRecipeAddValid)
+                    {
+                        <div class="text-red-800">Please fill name, servings (>0), and cook time (≥0).</div>
+                    }
+                </div>
+
+                <div class="pt-4">
+                    <button class="primary-btn w-full" aria-label="Save recipe" @onclick="SaveRecipeAddAsync" disabled="@(IsRecipeAddValid ? null : true)">
+                        <i class="bi bi-save text-xl" aria-hidden="true"></i>
+                        <span>Save Recipe</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Recipe Modal -->
+    <div id="edit-recipe-modal" class="modal-backdrop @(showEditRecipeModal ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="edit-recipe-title">
+        <div class="modal-card @(showEditRecipeModal ? "anim-in" : "")" role="document">
+            <div class="modal-header">
+                <h3 id="edit-recipe-title" class="text-lg font-bold">Edit Recipe</h3>
+                <button class="icon-btn" aria-label="Close edit recipe modal" @onclick="() => showEditRecipeModal = false">
+                    <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="form-field">
+                    <label class="label" for="edit-recipe-name">Name</label>
+                    <input id="edit-recipe-name" type="text" class="input" @bind="recipeEditModel.Name">
+                </div>
+
+                <div class="form-field">
+                    <label class="label" for="edit-recipe-category">Category</label>
+                    <input id="edit-recipe-category" type="text" class="input" @bind="recipeEditModel.Category">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="form-field">
+                        <label class="label" for="edit-recipe-time">Cook time (mins)</label>
+                        <input id="edit-recipe-time" type="number" class="input" min="0" @bind="recipeEditModel.CookTimeMinutes">
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="edit-recipe-servings">Servings</label>
+                        <input id="edit-recipe-servings" type="number" class="input" min="1" @bind="recipeEditModel.Servings">
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label class="label" for="edit-recipe-desc">Description</label>
+                    <textarea id="edit-recipe-desc" class="input" rows="3" @bind="recipeEditModel.Description"></textarea>
+                </div>
+
+                <div class="form-field">
+                    <label class="label" for="edit-recipe-ingredients">Ingredients (one per line)</label>
+                    <textarea id="edit-recipe-ingredients" class="input" rows="4" @bind="recipeEditModel.Ingredients"></textarea>
+                </div>
+
+                <div class="form-field">
+                    <label class="label" for="edit-recipe-nutrition">Nutrition notes</label>
+                    <textarea id="edit-recipe-nutrition" class="input" rows="2" @bind="recipeEditModel.Nutrition"></textarea>
+                </div>
+
+                <div class="form-field">
+                    <label class="label" for="edit-recipe-photo">Photo (optional)</label>
+                    <InputFile id="edit-recipe-photo" OnChange="OnEditRecipeImageSelected" accept="image/*" />
+                </div>
+
+                <div class="pt-2 text-sm" aria-live="polite">
+                    @if (!IsRecipeEditValid)
+                    {
+                        <div class="text-red-800">Please fill name, servings (>0), and cook time (≥0).</div>
+                    }
+                </div>
+
+                <div class="pt-4">
+                    <button class="primary-btn w-full" aria-label="Save recipe changes" @onclick="SaveRecipeEditAsync" disabled="@(IsRecipeEditValid ? null : true)">
+                        <i class="bi bi-save text-xl" aria-hidden="true"></i>
+                        <span>Save Changes</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -1428,7 +1722,7 @@
             applyTheme(stored);
         }
 
-        // Initialize theme once on load. UI state of switches is controlled by Blazor bindings.
+        // Initialize theme once on load
         initTheme();
 
         // Toast helper
@@ -1472,51 +1766,10 @@
             }
         }
 
-        // Keep generic modal open/close + recipe context
+        // Generic modal open/close
         document.querySelectorAll('[data-action="open-modal"]').forEach(btn => {
             btn.addEventListener('click', function () {
                 const targetSel = this.getAttribute('data-target');
-                const modal = document.querySelector(targetSel);
-                if (!modal) return;
-
-                // Recipe context
-                const recipeName = this.getAttribute('data-recipe');
-                if (recipeName && targetSel === '#recipe-modal') {
-                    const title = modal.querySelector('#recipe-modal-title');
-                    const desc = modal.querySelector('#recipe-desc');
-                    const meta = modal.querySelector('#recipe-meta');
-                    const ing = modal.querySelector('#recipe-ingredients');
-                    const nutr = modal.querySelector('#recipe-nutrition');
-                    if (title) title.textContent = recipeName;
-                    if (desc && meta && ing && nutr) {
-                        if (recipeName === 'Apple Yogurt Parfait') {
-                            desc.textContent = 'Layered apples, yogurt, oats, and honey.';
-                            meta.textContent = 'Cook time: 10 mins • Servings: 1';
-                            ing.innerHTML = `
-                                <li>Apples — 1 pc</li>
-                                <li>Yogurt — 1 cup</li>
-                                <li>Oats — 1/4 cup</li>
-                                <li>Honey — 1 tbsp</li>
-                            `;
-                            nutr.textContent = 'Approx. 280 kcal • 10g protein • 6g fat • 45g carbs (mock).';
-                        } else if (recipeName === 'Milk Toast') {
-                            desc.textContent = 'Warm milk poured over toasted bread with cinnamon.';
-                            meta.textContent = 'Cook time: 15 mins • Servings: 1';
-                            ing.innerHTML = `
-                                <li>Milk — 0.25 L</li>
-                                <li>Bread — 2 slices</li>
-                                <li>Cinnamon — pinch</li>
-                            `;
-                            nutr.textContent = 'Approx. 220 kcal • 9g protein • 6g fat • 30g carbs (mock).';
-                        } else {
-                            desc.textContent = 'Recipe details unavailable (mock).';
-                            meta.textContent = 'Cook time: — mins • Servings: 1';
-                            ing.innerHTML = `<li>Ingredient — qty unit</li>`;
-                            nutr.textContent = '—';
-                        }
-                    }
-                }
-
                 openModal(targetSel);
             });
         });
@@ -1535,5 +1788,31 @@
                 showToast(text);
             });
         });
+
+        // Per-recipe 3-dot menus
+        (function setupRecipeMenus() {
+            document.addEventListener('click', (e) => {
+                // Close all open menus if click outside any menu trigger
+                document.querySelectorAll('.recipe-menu').forEach(m => m.classList.add('hidden'));
+            });
+
+            // Delegate clicks to open the nearest recipe menu
+            document.querySelector('#recipes')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('button.icon-btn');
+                if (!btn) return;
+                const rel = btn.parentElement;
+                const menu = rel?.querySelector('.recipe-menu');
+                if (!menu) return;
+                e.stopPropagation();
+                // Toggle the clicked one
+                const isHidden = menu.classList.contains('hidden');
+                document.querySelectorAll('.recipe-menu').forEach(m => m.classList.add('hidden'));
+                if (isHidden) menu.classList.remove('hidden');
+            });
+
+            // When clicking a menuitem that opens modals, let Blazor handle actual content and we just toggle modal visibility
+            document.querySelector('#edit-recipe-modal')?.addEventListener('transitionend', () => { /* noop placeholder */ });
+        })();
+
     })();
 </script>
