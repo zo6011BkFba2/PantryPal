@@ -194,7 +194,7 @@ button .bi {
 
 /* ===== Card image ===== */
 .card-image {
-    height: 10rem; /* mobile */
+    height: 10rem; /* mobile default when present */
     min-height: 8rem;
     width: 100%;
     position: relative;
@@ -206,7 +206,7 @@ button .bi {
 
 @media (min-width: 1024px) {
     .card-image {
-        height: 18rem; /* desktop */
+        height: 18rem; /* desktop default when present */
         min-height: 12rem;
     }
 }
@@ -648,9 +648,9 @@ button[aria-pressed="false" i] .bi-check-lg {
     height: 26px; /* lock height */
 }
 
-#settings .toggle-label::after {
-    width: 22px;
-    height: 22px;
-}
+    #settings .toggle-label::after {
+        width: 22px;
+        height: 22px;
+    }
 
 /* ===== End of file ===== */

@@ -248,12 +248,11 @@
     }
 
     // ===== Image helpers =====
-    private string GetItemImage(PantryItem item)
+    private string? GetItemImage(PantryItem item)
     {
+        // Return a data URL if image exists; otherwise return null so UI can omit the image area
         var url = BuildDataUrl(item.ImageBlob, item.ImageMime);
-        if (!string.IsNullOrWhiteSpace(url)) return url;
-
-        return "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+        return string.IsNullOrWhiteSpace(url) ? null : url;
     }
 
     private async Task OnAddImageSelected(InputFileChangeEventArgs e)
@@ -651,9 +650,13 @@
             @foreach (var item in FilteredSortedPantryItems)
             {
                 var cls = ExpiryClass(item);
+                var imgUrl = GetItemImage(item);
                 <div class="surface rounded-xl shadow-sm overflow-hidden @cls">
-                    <div class="card-image surface-weak" aria-hidden="true"
-                         style="background-image:url('@GetItemImage(item)')"></div>
+                    @if (!string.IsNullOrWhiteSpace(imgUrl))
+                    {
+                        <div class="card-image surface-weak" aria-hidden="true"
+                             style="background-image:url('@imgUrl')"></div>
+                    }
                     <div class="p-4">
                         <h3 class="font-medium">@item.Name</h3>
                         <p class="text-sm text-gray-500">
@@ -1164,9 +1167,13 @@
             @foreach (var item in pantryItems.Where(i => IsExpiringSoon(i.ExpirationDate) && !IsExpired(i.ExpirationDate)))
             {
                 var days = DaysUntil(item.ExpirationDate);
+                var imgUrl = GetItemImage(item);
                 <div class="surface rounded-xl shadow-sm overflow-hidden expiry-soon">
-                    <div class="card-image surface-weak" aria-hidden="true"
-                         style="background-image:url('@GetItemImage(item)')"></div>
+                    @if (!string.IsNullOrWhiteSpace(imgUrl))
+                    {
+                        <div class="card-image surface-weak" aria-hidden="true"
+                             style="background-image:url('@imgUrl')"></div>
+                    }
                     <div class="p-4">
                         <h3 class="font-medium">@item.Name</h3>
                         <p class="text-sm text-gray-500">@item.Quantity @item.Unit • Expires in @days day@(days == 1 ? "" : "s")</p>
