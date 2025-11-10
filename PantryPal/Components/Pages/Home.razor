@@ -674,7 +674,8 @@
 
 <!-- Desktop Sidebar -->
 <aside class="desktop-sidebar fixed h-full surface shadow-sm z-40" aria-label="Primary navigation">
-    <div class="p-6">
+    <div class="p-6 flex flex-col h-full">
+        <!-- Logo / Title -->
         <div class="flex items-center space-x-3 mb-8">
             <div class="icon-wrapper" aria-hidden="true">
                 <i class="bi bi-box-seam icon"></i>
@@ -682,31 +683,51 @@
             <h1 class="text-xl font-bold">PantryPal</h1>
         </div>
 
-        <div class="space-y-3 mb-6">
-            <button class="secondary-btn w-full" data-action="open-modal" data-target="#login-modal" aria-label="Open login">
-                <i class="bi bi-person" aria-hidden="true"></i><span>Login</span>
+        <!-- Login -->
+        <div class="space-y-3 mb-6 w-full">
+            <button class="secondary-btn w-full flex items-center justify-start space-x-3"
+                    data-action="open-modal" data-target="#login-modal" aria-label="Open login">
+                <i class="bi bi-person" aria-hidden="true"></i>
+                <span>Login</span>
             </button>
         </div>
 
-        <nav class="space-y-2" role="navigation" aria-label="Desktop sections">
-            <a href="javascript:void(0)" data-route="#pantry" class="nav-btn active flex items-center space-x-3 p-3 rounded-lg bg-indigo-50 text-indigo-700" aria-label="Pantry">
-                <i class="bi bi-house-door-fill" aria-hidden="true"></i><span>Pantry</span>
+        <!-- Main Nav -->
+        <nav class="flex flex-col items-start w-full space-y-2" role="navigation" aria-label="Desktop sections">
+            <a href="javascript:void(0)" data-route="#pantry"
+               class="nav-btn active flex items-center justify-start w-full space-x-3 p-3 rounded-lg bg-indigo-50 text-indigo-700"
+               aria-label="Pantry">
+                <i class="bi bi-house-door-fill" aria-hidden="true"></i>
+                <span>Pantry</span>
             </a>
-            <a href="javascript:void(0)" data-route="#shopping" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Shopping List">
-                <i class="bi bi-cart-fill" aria-hidden="true"></i><span>Shopping List</span>
+            <a href="javascript:void(0)" data-route="#shopping"
+               class="nav-btn flex items-center justify-start w-full space-x-3 p-3 rounded-lg hover:bg-gray-100"
+               aria-label="Shopping List">
+                <i class="bi bi-cart-fill" aria-hidden="true"></i>
+                <span>Shopping List</span>
             </a>
-            <a href="javascript:void(0)" data-route="#recipes" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Recipes">
-                <i class="bi bi-book-fill" aria-hidden="true"></i><span>Recipes</span>
+            <a href="javascript:void(0)" data-route="#recipes"
+               class="nav-btn flex items-center justify-start w-full space-x-3 p-3 rounded-lg hover:bg-gray-100"
+               aria-label="Recipes">
+                <i class="bi bi-book-fill" aria-hidden="true"></i>
+                <span>Recipes</span>
             </a>
-            <a href="javascript:void(0)" data-route="#expiring" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Expiring Soon">
-                <i class="bi bi-alarm" aria-hidden="true"></i><span>Expiring Soon</span>
+            <a href="javascript:void(0)" data-route="#expiring"
+               class="nav-btn flex items-center justify-start w-full space-x-3 p-3 rounded-lg hover:bg-gray-100"
+               aria-label="Expiring Soon">
+                <i class="bi bi-alarm" aria-hidden="true"></i>
+                <span>Expiring Soon</span>
             </a>
-            <a href="javascript:void(0)" data-route="#settings" class="nav-btn flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100" aria-label="Settings">
-                <i class="bi bi-gear-fill" aria-hidden="true"></i><span>Settings</span>
+            <a href="javascript:void(0)" data-route="#settings"
+               class="nav-btn flex items-center justify-start w-full space-x-3 p-3 rounded-lg hover:bg-gray-100"
+               aria-label="Settings">
+                <i class="bi bi-gear-fill" aria-hidden="true"></i>
+                <span>Settings</span>
             </a>
         </nav>
 
-        <div class="absolute bottom-0 left-0 right-0 p-6 border-t border-theme" aria-label="User profile">
+        <!-- Profile (pinned bottom) -->
+        <div class="mt-auto p-6 border-t border-theme" aria-label="User profile">
             <div class="flex items-center space-x-3">
                 <div class="profile-icon-wrapper" aria-hidden="true">
                     <i class="bi bi-person profile-icon"></i>
@@ -721,26 +742,43 @@
 </aside>
 
 <!-- Mobile Bottom Navigation -->
-<nav class="mobile-bottom-nav lg:hidden fixed bottom-0 left-0 right-0 w-full surface shadow-lg rounded-t-2xl z-50 thumb-zone" role="navigation" aria-label="Mobile sections">
+<nav class="mobile-bottom-nav lg:hidden fixed bottom-0 left-0 right-0 w-full surface shadow-lg rounded-t-2xl z-50 thumb-zone"
+     role="navigation" aria-label="Mobile sections">
     <div class="flex justify-evenly py-4">
-        <button class="mobile-nav-btn flex flex-col items-center text-gray-500" data-action="open-modal" data-target="#login-modal" aria-label="Open login">
-            <i class="bi bi-person text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Login</span>
+        <button class="mobile-nav-btn flex flex-col items-center text-gray-500"
+                data-action="open-modal" data-target="#login-modal" aria-label="Open login">
+            <i class="bi bi-person text-xl" aria-hidden="true"></i>
+            <span class="text-xs mt-1">Login</span>
         </button>
-        <a href="javascript:void(0)" data-route="#pantry" class="mobile-nav-btn active flex flex-col items-center" aria-label="Pantry">
+        <a href="javascript:void(0)" data-route="#pantry"
+           class="mobile-nav-btn active flex flex-col items-center"
+           aria-label="Pantry">
             <i class="bi bi-house-door-fill text-xl"></i>
             <span class="text-xs mt-1">Pantry</span>
         </a>
-        <a href="javascript:void(0)" data-route="#shopping" class="mobile-nav-btn flex flex-col items-center text-gray-500" aria-label="Shopping List">
-            <i class="bi bi-cart-fill text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Shopping</span>
+        <a href="javascript:void(0)" data-route="#shopping"
+           class="mobile-nav-btn flex flex-col items-center text-gray-500"
+           aria-label="Shopping List">
+            <i class="bi bi-cart-fill text-xl" aria-hidden="true"></i>
+            <span class="text-xs mt-1">Shopping</span>
         </a>
-        <a href="javascript:void(0)" data-route="#recipes" class="mobile-nav-btn flex flex-col items-center text-gray-500" aria-label="Recipes">
-            <i class="bi bi-book-fill text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Recipes</span>
+        <a href="javascript:void(0)" data-route="#recipes"
+           class="mobile-nav-btn flex flex-col items-center text-gray-500"
+           aria-label="Recipes">
+            <i class="bi bi-book-fill text-xl" aria-hidden="true"></i>
+            <span class="text-xs mt-1">Recipes</span>
         </a>
-        <a href="javascript:void(0)" data-route="#expiring" class="mobile-nav-btn flex flex-col items-center text-gray-500" aria-label="Expiring Soon">
-            <i class="bi bi-alarm text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Expiring</span>
+        <a href="javascript:void(0)" data-route="#expiring"
+           class="mobile-nav-btn flex flex-col items-center text-gray-500"
+           aria-label="Expiring Soon">
+            <i class="bi bi-alarm text-xl" aria-hidden="true"></i>
+            <span class="text-xs mt-1">Expiring</span>
         </a>
-        <a href="javascript:void(0)" data-route="#settings" class="mobile-nav-btn flex flex col items-center text-gray-500" aria-label="Settings">
-            <i class="bi bi-gear-fill text-xl" aria-hidden="true"></i><span class="text-xs mt-1">Settings</span>
+        <a href="javascript:void(0)" data-route="#settings"
+           class="mobile-nav-btn flex flex-col items-center text-gray-500"
+           aria-label="Settings">
+            <i class="bi bi-gear-fill text-xl" aria-hidden="true"></i>
+            <span class="text-xs mt-1">Settings</span>
         </a>
     </div>
 </nav>
