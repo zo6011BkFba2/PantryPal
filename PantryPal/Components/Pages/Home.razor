@@ -733,7 +733,7 @@
         <!-- Login -->
         <div class="space-y-3 mb-6 w-full">
             <button class="secondary-btn w-full flex items-center justify-start space-x-3"
-                    data-action="open-modal" data-target="#login-modal" aria-label="Open login">
+                    data-action="open-modal" data-target="#login-modal" aria-label="Open login" type="button">
                 <i class="bi bi-person" aria-hidden="true"></i>
                 <span>Login</span>
             </button>
@@ -793,40 +793,37 @@
      role="navigation" aria-label="Mobile sections">
     <div class="flex justify-evenly py-4">
         <button class="mobile-nav-btn flex flex-col items-center text-gray-500"
-                data-action="open-modal" data-target="#login-modal" aria-label="Open login">
+                data-action="open-modal" data-target="#login-modal" aria-label="Open login" type="button">
             <i class="bi bi-person text-xl" aria-hidden="true"></i>
             <span class="text-xs mt-1">Login</span>
         </button>
-        <a href="javascript:void(0)" data-route="#pantry"
-           class="mobile-nav-btn active flex flex-col items-center"
-           aria-label="Pantry">
-            <i class="bi bi-house-door-fill text-xl"></i>
+
+        <!-- Change anchors to buttons to avoid anchor styles leaking into desktop sidebar -->
+        <button class="mobile-nav-btn active flex flex-col items-center" data-route="#pantry" aria-label="Pantry" type="button">
+            <i class="bi bi-house-door-fill text-xl" aria-hidden="true"></i>
             <span class="text-xs mt-1">Pantry</span>
-        </a>
-        <a href="javascript:void(0)" data-route="#shopping"
-           class="mobile-nav-btn flex flex-col items-center text-gray-500"
-           aria-label="Shopping List">
+        </button>
+
+        <button class="mobile-nav-btn flex flex-col items-center text-gray-500" data-route="#shopping" aria-label="Shopping List" type="button">
             <i class="bi bi-cart-fill text-xl" aria-hidden="true"></i>
             <span class="text-xs mt-1">Shopping</span>
-        </a>
-        <a href="javascript:void(0)" data-route="#recipes"
-           class="mobile-nav-btn flex flex-col items-center text-gray-500"
-           aria-label="Recipes">
+        </button>
+
+        <button class="mobile-nav-btn flex flex-col items-center text-gray-500" data-route="#recipes" aria-label="Recipes" type="button">
             <i class="bi bi-book-fill text-xl" aria-hidden="true"></i>
             <span class="text-xs mt-1">Recipes</span>
-        </a>
-        <a href="javascript:void(0)" data-route="#expiring"
-           class="mobile-nav-btn flex flex-col items-center text-gray-500"
-           aria-label="Expiring Soon">
+        </button>
+
+        <button class="mobile-nav-btn flex flex-col items-center text-gray-500" data-route="#expiring" aria-label="Expiring Soon" type="button">
             <i class="bi bi-alarm text-xl" aria-hidden="true"></i>
             <span class="text-xs mt-1">Expiring</span>
-        </a>
-        <a href="javascript:void(0)" data-route="#settings"
-           class="mobile-nav-btn flex flex col items-center text-gray-500"
-           aria-label="Settings">
+        </button>
+
+        <!-- FIX: class typo from `flex flex col` to `flex flex-col` -->
+        <button class="mobile-nav-btn flex flex-col items-center text-gray-500" data-route="#settings" aria-label="Settings" type="button">
             <i class="bi bi-gear-fill text-xl" aria-hidden="true"></i>
             <span class="text-xs mt-1">Settings</span>
-        </a>
+        </button>
     </div>
 </nav>
 
