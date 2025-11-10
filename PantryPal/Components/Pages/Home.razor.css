@@ -618,7 +618,6 @@ button[aria-pressed="false" i] .bi-check-lg {
 }
 
 /* ===== Mobile padding override while keeping desktop original ===== */
-/* Reduce padding for sections in mobile/tablet; keep original for desktop */
 @media (max-width: 1023.98px) {
     main.desktop-content > section {
         padding: var(--space-3) !important; /* smaller than p-6 for mobile */
@@ -632,25 +631,58 @@ button[aria-pressed="false" i] .bi-check-lg {
 }
 
 /* ===== Minimum sizes for Settings inputs and static size for switches ===== */
-/* Scope only to Settings section */
 #settings .input {
-    min-width: 70px; /* smaller, usable minimum */
-    max-width: 90px; /* cap so it doesn’t stretch too wide */
+    min-width: 70px;
+    max-width: 90px;
 }
 
 #settings .toggle {
-    width: 52px; /* static size */
-    height: 26px; /* static size */
+    width: 52px;
+    height: 26px;
 }
 
 #settings .toggle-label {
-    width: 52px; /* lock width */
-    height: 26px; /* lock height */
+    width: 52px;
+    height: 26px;
 }
 
     #settings .toggle-label::after {
         width: 22px;
         height: 22px;
     }
+
+/* ===== Smart Add dropdown ===== */
+.smart-add {
+    position: relative;
+}
+
+.smart-add-menu {
+    position: absolute;
+    right: 0;
+    top: 110%;
+    width: 240px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-3);
+    z-index: 50;
+    background: var(--color-surface);
+}
+
+.smart-add-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+}
+
+    .smart-add-item input[type="checkbox"]:disabled + label {
+        color: var(--color-text-subtle);
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+.smart-add-actions {
+    margin-top: var(--space-3);
+}
 
 /* ===== End of file ===== */

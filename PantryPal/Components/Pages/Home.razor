@@ -36,7 +36,7 @@
                 .OrderBy(c => c)
         );
 
-    // Search by name (case-insensitive)
+    // Search (Name + Category, case-insensitive)
     private string searchTerm = "";
 
     // Add/Edit modal state
@@ -144,12 +144,14 @@
     private IEnumerable<PantryItem> FilteredSortedPantryItems =>
         pantryItems
             .Where(i => selectedCategory == "All" ||
-                        string.Equals(i.Category?.Trim() ?? "", selectedCategory, StringComparison.OrdinalIgnoreCase))
+                        string.Equals((i.Category ?? "").Trim(), selectedCategory, StringComparison.OrdinalIgnoreCase))
             .Where(i => string.IsNullOrWhiteSpace(searchTerm) ||
-                        (i.Name ?? "").IndexOf(searchTerm, StringComparison.OrdinalIgnoreCase) >= 0)
-            .OrderBy(i => IsExpired(i.ExpirationDate) ? 1 : 0)
-            .ThenBy(i => (i.Category ?? "~").Trim())
-            .ThenBy(i => (i.Name ?? "~").Trim());
+                        (i.Name ?? "").IndexOf(searchTerm, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        (i.Category ?? "").IndexOf(searchTerm, StringComparison.OrdinalIgnoreCase) >= 0)
+            // Expired first, then Category, then Name
+            .OrderByDescending(i => IsExpired(i.ExpirationDate))
+            .ThenBy(i => string.IsNullOrWhiteSpace(i.Category) ? "Uncategorized" : i.Category!.Trim())
+            .ThenBy(i => (i.Name ?? "").Trim());
 
     protected override async Task OnInitializedAsync()
     {
@@ -301,8 +303,8 @@
     // ===== Shopping list logic =====
     private IEnumerable<ShoppingItem> ShoppingItemsSorted =>
         shoppingItems.OrderBy(s => s.IsChecked ? 1 : 0)
-                     .ThenBy(s => (s.Category ?? "~").Trim())
-                     .ThenBy(s => (s.Name ?? "~").Trim());
+                     .ThenBy(s => string.IsNullOrWhiteSpace(s.Category) ? "Uncategorized" : s.Category!.Trim())
+                     .ThenBy(s => (s.Name ?? "").Trim());
 
     private bool IsShopAddValid =>
         !string.IsNullOrWhiteSpace(shopAddModel.Name) &&
@@ -390,7 +392,7 @@
         shoppingItems = await ShoppingService.GetAllAsync();
     }
 
-    private async Task GenerateSmartListAsync()
+    private async Task GenerateSmartListFromLowStockAsync()
     {
         var created = await ShoppingService.GenerateFromLowStockAsync(pantryItems);
         shoppingItems = await ShoppingService.GetAllAsync();
@@ -402,7 +404,75 @@
         await RefreshAllAsync();
     }
 
-    // ===== Shopping filters (category + search, mirroring pantry) =====
+    // ===== NEW: Smart add dropdown state =====
+    private bool showSmartAddMenu = false;
+    private bool smartLowStock = false;
+    private bool smartExpiring = false;
+    private bool smartExpired = false;
+    private bool smartAllPantry = false;
+    private bool smartRecipes = false;
+
+    private void ToggleSmartAddMenu()
+    {
+        showSmartAddMenu = !showSmartAddMenu;
+        if (!showSmartAddMenu)
+        {
+            // reset on close
+            smartLowStock = smartExpiring = smartExpired = smartAllPantry = smartRecipes = false;
+        }
+    }
+
+    private void OnSmartAllPantryChanged(ChangeEventArgs e)
+    {
+        smartAllPantry = e?.Value is bool b ? b : smartAllPantry;
+        // When "all pantry" is enabled, disable the others to prevent duplication
+        if (smartAllPantry)
+        {
+            smartLowStock = false;
+            smartExpiring = false;
+            smartExpired = false;
+        }
+    }
+
+    private async Task SmartAddConfirmAsync()
+    {
+        // If All Pantry selected, do only that
+        if (smartAllPantry)
+        {
+            await ShoppingService.AddAllPantryAsync(pantryItems);
+        }
+        else
+        {
+            if (smartLowStock)
+                await ShoppingService.GenerateFromLowStockAsync(pantryItems);
+
+            if (smartExpiring)
+            {
+                var expiring = pantryItems.Where(p => IsExpiringSoon(p.ExpirationDate) && !IsExpired(p.ExpirationDate)).ToList();
+                await ShoppingService.GenerateFromExpiringAsync(expiring);
+            }
+
+            if (smartExpired)
+            {
+                var expired = pantryItems.Where(p => IsExpired(p.ExpirationDate)).ToList();
+                await ShoppingService.GenerateFromExpiredAsync(expired);
+            }
+        }
+
+        if (smartRecipes)
+        {
+            // Use all recipes currently loaded; service will parse ingredients
+            await ShoppingService.GenerateFromRecipesAsync(recipes);
+        }
+
+        // refresh UI
+        shoppingItems = await ShoppingService.GetAllAsync();
+        showSmartAddMenu = false;
+        // reset toggles
+        smartLowStock = smartExpiring = smartExpired = smartAllPantry = smartRecipes = false;
+    }
+
+    // ===== Shopping filters (category + search, mirroring pantry)
     private string selectedShopCategory = "All";
     private string shopSearchTerm = "";
 
@@ -418,19 +488,20 @@
     private IEnumerable<ShoppingItem> FilteredSortedShoppingItems =>
         shoppingItems
             .Where(s => selectedShopCategory == "All" ||
-                        string.Equals(s.Category?.Trim() ?? "", selectedShopCategory, StringComparison.OrdinalIgnoreCase))
+                        string.Equals((s.Category ?? "").Trim(), selectedShopCategory, StringComparison.OrdinalIgnoreCase))
             .Where(s => string.IsNullOrWhiteSpace(shopSearchTerm) ||
-                        (s.Name ?? "").IndexOf(shopSearchTerm, StringComparison.OrdinalIgnoreCase) >= 0)
+                        (s.Name ?? "").IndexOf(shopSearchTerm, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        (s.Category ?? "").IndexOf(shopSearchTerm, StringComparison.OrdinalIgnoreCase) >= 0)
             .OrderBy(s => s.IsChecked ? 1 : 0)
-            .ThenBy(s => (s.Category ?? "~").Trim())
-            .ThenBy(s => (s.Name ?? "~").Trim());
+            .ThenBy(s => string.IsNullOrWhiteSpace(s.Category) ? "Uncategorized" : s.Category!.Trim())
+            .ThenBy(s => (s.Name ?? "").Trim());
 
     private void SetShopCategory(string cat)
     {
         selectedShopCategory = cat;
     }
 
-    // ===== Recipes (real CRUD, blank add only) =====
+    // ===== Recipes (real CRUD, consistent with Pantry/Shopping)
     private List<Recipe> recipes = new();
     private List<string> recipeCategories = new() { "All" };
     private string selectedRecipeCategory = "All";
@@ -458,15 +529,16 @@
     private IEnumerable<Recipe> FilteredSortedRecipes =>
         recipes
             .Where(r => selectedRecipeCategory == "All" ||
-                        string.Equals(r.Category?.Trim() ?? "", selectedRecipeCategory, StringComparison.OrdinalIgnoreCase))
+                        string.Equals((r.Category ?? "").Trim(), selectedRecipeCategory, StringComparison.OrdinalIgnoreCase))
             .Where(r =>
                 string.IsNullOrWhiteSpace(recipeSearchTerm) ||
                 (r.Name ?? "").IndexOf(recipeSearchTerm, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (r.Category ?? "").IndexOf(recipeSearchTerm, StringComparison.OrdinalIgnoreCase) >= 0 ||
                 (r.Description ?? "").IndexOf(recipeSearchTerm, StringComparison.OrdinalIgnoreCase) >= 0 ||
                 (r.Ingredients ?? "").IndexOf(recipeSearchTerm, StringComparison.OrdinalIgnoreCase) >= 0
             )
-            .OrderBy(r => (r.Category ?? "~").Trim())
-            .ThenBy(r => (r.Name ?? "~").Trim());
+            .OrderBy(r => string.IsNullOrWhiteSpace(r.Category) ? "Uncategorized" : r.Category!.Trim())
+            .ThenBy(r => (r.Name ?? "").Trim());
 
     private void SetRecipeCategory(string cat)
     {
@@ -689,9 +761,9 @@
                     <i class="bi bi-search" aria-hidden="true"></i>
                     <input class="search-input"
                            type="text"
-                           placeholder="Search items..."
+                           placeholder="Search items by name or category..."
                            @bind="searchTerm"
-                           aria-label="Search pantry items by name">
+                           aria-label="Search pantry items by name or category">
                 </div>
                 <button class="p-2 rounded-full bg-indigo-600 text-white" aria-label="Add item"
                         @onclick="() => showAddItemModal = true">
@@ -731,88 +803,8 @@
             </div>
         </div>
 
-        <!-- Nearby stores (static) -->
-        <div class="space-y-3 mb-8" aria-label="Nearby stores">
-            <div class="surface p-4 rounded-xl shadow-sm">
-                <div class="flex justify-between items-center">
-                    <div class="flex items-center gap-3">
-                        <i class="bi bi-geo-alt-fill text-indigo-600" aria-hidden="true"></i>
-                        <div>
-                            <h3 class="font-medium">HEB - Portland</h3>
-                            <p class="text-sm text-gray-500">Suggested for Milk, Apples</p>
-                        </div>
-                    </div>
-                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
-                </div>
-            </div>
-
-            <div class="surface p-4 rounded-xl shadow-sm">
-                <div class="flex justify-between items-center">
-                    <div class="flex items-center gap-3">
-                        <i class="bi bi-geo-alt-fill text-indigo-600" aria-hidden="true"></i>
-                        <div>
-                            <h3 class="font-medium">Costco - Corpus Christi</h3>
-                            <p class="text-sm text-gray-500">Suggested for Yogurt</p>
-                        </div>
-                    </div>
-                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Pantry Items (dynamic) -->
+        <!-- Pantry Items (dynamic only) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <!-- Example formatting card kept -->
-            <div class="surface rounded-xl shadow-sm overflow-hidden expiry-fresh">
-                <div class="card-image surface-weak" aria-hidden="true"></div>
-                <div class="p-4">
-                    <h3 class="font-medium">Apples</h3>
-                    <p class="text-sm text-gray-500">5 pcs • Expires in 7 days</p>
-                    <p class="text-xs text-gray-400">Low-calorie, fiber-rich</p>
-                    <p class="text-xs text-gray-400">Suggestion: Farmers Market • $1.49/pc</p>
-                    <div class="insights-box mt-2" aria-live="polite">
-                        <div class="flex items-center gap-2">
-                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
-                            <p class="text-sm font-medium">Nutritional insights</p>
-                        </div>
-                        <p class="text-xs text-gray-600 mt-1">95 kcal • 0.5g protein • 25g carbs (per medium apple)</p>
-                    </div>
-                    <div class="flex gap-2 mt-3">
-                        <button class="icon-btn" aria-label="Edit Apples" data-action="open-modal" data-target="#edit-item-modal" data-item="Apples">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Apples" data-action="toast" data-text="Removed Apples (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="surface rounded-xl shadow-sm overflow-hidden expiry-soon">
-                <div class="card-image surface-weak" aria-hidden="true"></div>
-                <div class="p-4">
-                    <h3 class="font-medium">Yogurt</h3>
-                    <p class="text-sm text-gray-500">2 pcs • Expires in 2 days</p>
-                    <p class="text-xs text-gray-400">Protein, probiotics</p>
-                    <p class="text-xs text-gray-400">Suggestion: Costco • $0.89/pc</p>
-                    <div class="insights-box mt-2" aria-live="polite">
-                        <div class="flex items-center gap-2">
-                            <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
-                            <p class="text-sm font-medium">Nutritional insights</p>
-                        </div>
-                        <p class="text-xs text-gray-600 mt-1">120 kcal • 6g protein • 5g fat • 12g carbs (per cup)</p>
-                    </div>
-                    <div class="flex gap-2 mt-3">
-                        <button class="icon-btn" aria-label="Edit Yogurt" data-action="open-modal" data-target="#edit-item-modal" data-item="Yogurt">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
-                        <button class="icon-btn" aria-label="Remove Yogurt" data-action="toast" data-text="Removed Yogurt (mock)">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
             @foreach (var item in FilteredSortedPantryItems)
             {
                 var cls = ExpiryClass(item);
@@ -930,10 +922,14 @@
                     }
                 </div>
 
-                <div class="pt-4">
-                    <button class="primary-btn w-full" aria-label="Save item" @onclick="SaveNewItemAsync" disabled="@(IsAddValid ? null : true)">
+                <div class="pt-4 flex gap-2">
+                    <button class="primary-btn flex-1" aria-label="Save item" @onclick="SaveNewItemAsync" disabled="@(IsAddValid ? null : true)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Item</span>
+                    </button>
+                    <button class="secondary-btn flex-1" aria-label="Cancel adding item" @onclick="() => showAddItemModal = false">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Cancel</span>
                     </button>
                 </div>
 
@@ -1013,10 +1009,14 @@
                     }
                 </div>
 
-                <div class="pt-4">
-                    <button class="primary-btn w-full" aria-label="Save changes" @onclick="SaveEditItemAsync" disabled="@(IsEditValid ? null : true)">
+                <div class="pt-4 flex gap-2">
+                    <button class="primary-btn flex-1" aria-label="Save changes" @onclick="SaveEditItemAsync" disabled="@(IsEditValid ? null : true)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Changes</span>
+                    </button>
+                    <button class="secondary-btn flex-1" aria-label="Cancel edit" @onclick="() => showEditItemModal = false">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Cancel</span>
                     </button>
                 </div>
             </div>
@@ -1032,22 +1032,53 @@
                     <i class="bi bi-search" aria-hidden="true"></i>
                     <input class="search-input"
                            type="text"
-                           placeholder="Search shopping items..."
+                           placeholder="Search shopping items by name or category..."
                            @bind="shopSearchTerm"
-                           aria-label="Search shopping items by name">
+                           aria-label="Search shopping items by name or category">
                 </div>
 
-                <button class="shopping-btn p-2 rounded-full surface-weak"
-                        aria-label="Add shopping item"
-                        @onclick="OpenAddShoppingAsync">
-                    <i class="bi bi-plus-lg text-xl shopping-icon" aria-hidden="true"></i>
-                </button>
+                <!-- NEW: Smart Add dropdown -->
+                <div class="smart-add">
+                    <button class="shopping-btn p-2 rounded-full surface-weak"
+                            aria-expanded="@showSmartAddMenu"
+                            aria-haspopup="true"
+                            @onclick="ToggleSmartAddMenu">
+                        <i class="bi bi-magic text-xl shopping-icon" aria-hidden="true"></i>
+                    </button>
 
-                <button class="shopping-btn p-2 rounded-full surface-weak"
-                        aria-label="Generate from low stock"
-                        @onclick="GenerateSmartListAsync">
-                    <i class="bi bi-magic text-xl shopping-icon" aria-hidden="true"></i>
-                </button>
+                    @if (showSmartAddMenu)
+                    {
+                        <div class="smart-add-menu surface shadow-sm rounded-xl">
+                            <div class="smart-add-item">
+                                <input id="smart-low" type="checkbox" @bind="smartLowStock" disabled="@(smartAllPantry ? true : null)" />
+                                <label for="smart-low">Low stock</label>
+                            </div>
+                            <div class="smart-add-item">
+                                <input id="smart-expiring" type="checkbox" @bind="smartExpiring" disabled="@(smartAllPantry ? true : null)" />
+                                <label for="smart-expiring">Expiring</label>
+                            </div>
+                            <div class="smart-add-item">
+                                <input id="smart-expired" type="checkbox" @bind="smartExpired" disabled="@(smartAllPantry ? true : null)" />
+                                <label for="smart-expired">Expired</label>
+                            </div>
+                            <div class="smart-add-item">
+                                <input id="smart-allpantry" type="checkbox" checked="@smartAllPantry" @onchange="OnSmartAllPantryChanged" />
+                                <label for="smart-allpantry">All pantry</label>
+                            </div>
+                            <div class="smart-add-item">
+                                <input id="smart-recipes" type="checkbox" @bind="smartRecipes" />
+                                <label for="smart-recipes">Recipe</label>
+                            </div>
+
+                            <div class="smart-add-actions">
+                                <button class="primary-btn w-full" @onclick="SmartAddConfirmAsync">
+                                    <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                                    <span>Smart add</span>
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
             </div>
         </div>
 
@@ -1095,10 +1126,7 @@
                                         {
                                             <span class="tag">@s.Source</span>
                                         }
-                                        @if (!string.IsNullOrWhiteSpace(s.Category))
-                                        {
-                                            <span class="tag">@s.Category</span>
-                                        }
+                                        <span class="tag">@(!string.IsNullOrWhiteSpace(s.Category) ? s.Category : "Uncategorized")</span>
                                     </p>
                                 </div>
                             </div>
@@ -1153,15 +1181,29 @@
                     <label class="label" for="shop-source">Source</label>
                     <select id="shop-source" class="input" @bind="shopAddModel.Source">
                         <option>Manual</option>
-                        <option>Auto</option>
-                        <option>Auto (Recipe)</option>
+                        <option>Low Stock</option>
+                        <option>Expiring</option>
+                        <option>Expired</option>
+                        <option>All Pantry</option>
+                        <option>Recipe</option>
                     </select>
                 </div>
 
-                <div class="pt-4">
-                    <button class="primary-btn w-full" aria-label="Save shopping item" @onclick="SaveShoppingAddAsync" disabled="@(IsShopAddValid ? null : true)">
+                <div class="pt-2 text-sm" aria-live="polite">
+                    @if (!IsShopAddValid)
+                    {
+                        <div class="text-red-800">Please fill name, quantity (>0), and unit.</div>
+                    }
+                </div>
+
+                <div class="pt-4 flex gap-2">
+                    <button class="primary-btn flex-1" aria-label="Save shopping item" @onclick="SaveShoppingAddAsync" disabled="@(IsShopAddValid ? null : true)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Item</span>
+                    </button>
+                    <button class="secondary-btn flex-1" aria-label="Cancel adding shopping item" @onclick="() => showAddShoppingModal = false">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Cancel</span>
                     </button>
                 </div>
             </div>
@@ -1204,15 +1246,29 @@
                     <label class="label" for="edit-shop-source">Source</label>
                     <select id="edit-shop-source" class="input" @bind="shopEditModel.Source">
                         <option>Manual</option>
-                        <option>Auto</option>
-                        <option>Auto (Recipe)</option>
+                        <option>Low Stock</option>
+                        <option>Expiring</option>
+                        <option>Expired</option>
+                        <option>All Pantry</option>
+                        <option>Recipe</option>
                     </select>
+                </div>
+
+                <div class="pt-2 text-sm" aria-live="polite">
+                    @if (!IsShopEditValid)
+                    {
+                        <div class="text-red-800">Please fill name, quantity (>0), and unit.</div>
+                    }
                 </div>
 
                 <div class="pt-4 flex gap-2">
                     <button class="primary-btn flex-1" aria-label="Save shopping changes" @onclick="SaveShoppingEditAsync" disabled="@(IsShopEditValid ? null : true)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Changes</span>
+                    </button>
+                    <button class="secondary-btn flex-1" aria-label="Cancel shopping edit" @onclick="() => showEditShoppingModal = false">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Cancel</span>
                     </button>
                 </div>
             </div>
@@ -1228,9 +1284,9 @@
                     <i class="bi bi-search" aria-hidden="true"></i>
                     <input class="search-input"
                            type="text"
-                           placeholder="Search recipes by name, description, or ingredients..."
+                           placeholder="Search recipes (name, category, description, ingredients)..."
                            @bind="recipeSearchTerm"
-                           aria-label="Search recipes">
+                           aria-label="Search recipes by name, category, description, or ingredients">
                 </div>
 
                 <!-- Single Add recipe button (blank only) -->
@@ -1288,19 +1344,14 @@
                                     <h4 class="font-medium mb-1">Nutritional insights</h4>
                                     <p class="text-xs text-gray-600">@(!string.IsNullOrWhiteSpace(r.Nutrition) ? r.Nutrition : "—")</p>
                                 </div>
-                                <!-- Edit/Delete submenu -->
-                                <div class="relative">
-                                    <button class="icon-btn" aria-haspopup="true" aria-expanded="false">
-                                        <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                <!-- Consistent edit/delete actions (no dropdown) -->
+                                <div class="flex gap-2">
+                                    <button class="icon-btn" aria-label="Edit @r.Name" @onclick="@(() => OpenEditRecipe(r))">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
                                     </button>
-                                    <div class="absolute right-0 mt-2 surface rounded shadow-sm border-theme hidden recipe-menu" role="menu" aria-label="Recipe actions">
-                                        <button class="secondary-btn w-full" role="menuitem" @onclick="@(() => OpenEditRecipe(r))">
-                                            <i class="bi bi-pencil" aria-hidden="true"></i><span>Edit</span>
-                                        </button>
-                                        <button class="danger-outline-btn w-full" role="menuitem" @onclick="@(() => DeleteRecipeAsync(r.Id))">
-                                            <i class="bi bi-trash" aria-hidden="true"></i><span>Delete</span>
-                                        </button>
-                                    </div>
+                                    <button class="icon-btn" aria-label="Delete @r.Name" @onclick="@(() => DeleteRecipeAsync(r.Id))">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -1369,10 +1420,14 @@
                     }
                 </div>
 
-                <div class="pt-4">
-                    <button class="primary-btn w-full" aria-label="Save recipe" @onclick="SaveRecipeAddAsync" disabled="@(IsRecipeAddValid ? null : true)">
+                <div class="pt-4 flex gap-2">
+                    <button class="primary-btn flex-1" aria-label="Save recipe" @onclick="SaveRecipeAddAsync" disabled="@(IsRecipeAddValid ? null : true)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Recipe</span>
+                    </button>
+                    <button class="secondary-btn flex-1" aria-label="Cancel adding recipe" @onclick="() => showAddRecipeModal = false">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Cancel</span>
                     </button>
                 </div>
             </div>
@@ -1438,10 +1493,14 @@
                     }
                 </div>
 
-                <div class="pt-4">
-                    <button class="primary-btn w-full" aria-label="Save recipe changes" @onclick="SaveRecipeEditAsync" disabled="@(IsRecipeEditValid ? null : true)">
+                <div class="pt-4 flex gap-2">
+                    <button class="primary-btn flex-1" aria-label="Save recipe changes" @onclick="SaveRecipeEditAsync" disabled="@(IsRecipeEditValid ? null : true)">
                         <i class="bi bi-save text-xl" aria-hidden="true"></i>
                         <span>Save Changes</span>
+                    </button>
+                    <button class="secondary-btn flex-1" aria-label="Cancel recipe edit" @onclick="() => showEditRecipeModal = false">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Cancel</span>
                     </button>
                 </div>
             </div>
@@ -1789,30 +1848,6 @@
             });
         });
 
-        // Per-recipe 3-dot menus
-        (function setupRecipeMenus() {
-            document.addEventListener('click', (e) => {
-                // Close all open menus if click outside any menu trigger
-                document.querySelectorAll('.recipe-menu').forEach(m => m.classList.add('hidden'));
-            });
-
-            // Delegate clicks to open the nearest recipe menu
-            document.querySelector('#recipes')?.addEventListener('click', (e) => {
-                const btn = e.target.closest('button.icon-btn');
-                if (!btn) return;
-                const rel = btn.parentElement;
-                const menu = rel?.querySelector('.recipe-menu');
-                if (!menu) return;
-                e.stopPropagation();
-                // Toggle the clicked one
-                const isHidden = menu.classList.contains('hidden');
-                document.querySelectorAll('.recipe-menu').forEach(m => m.classList.add('hidden'));
-                if (isHidden) menu.classList.remove('hidden');
-            });
-
-            // When clicking a menuitem that opens modals, let Blazor handle actual content and we just toggle modal visibility
-            document.querySelector('#edit-recipe-modal')?.addEventListener('transitionend', () => { /* noop placeholder */ });
-        })();
-
+        // Note: Removed three-dot recipe menu logic for consistency across lists
     })();
 </script>

@@ -50,9 +50,10 @@ namespace PantryPal.Services
             foreach (var p in lowStock)
             {
                 var exists = existing.Any(s =>
-                    string.Equals(s.Name.Trim(), (p.Name ?? "").Trim(), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((s.Name ?? "").Trim(), (p.Name ?? "").Trim(), StringComparison.OrdinalIgnoreCase) &&
                     string.Equals((s.Unit ?? ""), (p.Unit ?? ""), StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals((s.Category ?? ""), (p.Category ?? ""), StringComparison.OrdinalIgnoreCase));
+                    string.Equals((s.Category ?? ""), (p.Category ?? ""), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((s.Source ?? ""), "Low Stock", StringComparison.OrdinalIgnoreCase));
 
                 if (exists) continue;
 
@@ -61,13 +62,165 @@ namespace PantryPal.Services
                     Name = p.Name,
                     Category = p.Category,
                     Quantity = Math.Max(1, p.Quantity),
-                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "pcs" : p.Unit,
-                    Source = "Auto",
+                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "pcs" : p.Unit.Trim(),
+                    Source = "Low Stock",
                     IsChecked = false
                 };
                 await _db.InsertAsync(toAdd);
                 created++;
             }
+            return created;
+        }
+
+        public async Task<int> GenerateFromExpiringAsync(IEnumerable<PantryItem> pantryItems)
+        {
+            var expiring = pantryItems.ToList();
+            var existing = await _db.Table<ShoppingItem>().ToListAsync();
+
+            int created = 0;
+            foreach (var p in expiring)
+            {
+                var exists = existing.Any(s =>
+                    string.Equals((s.Name ?? "").Trim(), (p.Name ?? "").Trim(), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((s.Unit ?? ""), (p.Unit ?? ""), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((s.Category ?? ""), (p.Category ?? ""), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((s.Source ?? ""), "Expiring", StringComparison.OrdinalIgnoreCase));
+
+                if (exists) continue;
+
+                var toAdd = new ShoppingItem
+                {
+                    Name = p.Name,
+                    Category = p.Category,
+                    Quantity = Math.Max(1, p.Quantity),
+                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "pcs" : p.Unit.Trim(),
+                    Source = "Expiring",
+                    IsChecked = false
+                };
+                await _db.InsertAsync(toAdd);
+                created++;
+            }
+            return created;
+        }
+
+        public async Task<int> GenerateFromExpiredAsync(IEnumerable<PantryItem> pantryItems)
+        {
+            var expired = pantryItems.ToList();
+            var existing = await _db.Table<ShoppingItem>().ToListAsync();
+
+            int created = 0;
+            foreach (var p in expired)
+            {
+                var exists = existing.Any(s =>
+                    string.Equals((s.Name ?? "").Trim(), (p.Name ?? "").Trim(), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((s.Unit ?? ""), (p.Unit ?? ""), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((s.Category ?? ""), (p.Category ?? ""), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((s.Source ?? ""), "Expired", StringComparison.OrdinalIgnoreCase));
+
+                if (exists) continue;
+
+                var toAdd = new ShoppingItem
+                {
+                    Name = p.Name,
+                    Category = p.Category,
+                    Quantity = Math.Max(1, p.Quantity),
+                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "pcs" : p.Unit.Trim(),
+                    Source = "Expired",
+                    IsChecked = false
+                };
+                await _db.InsertAsync(toAdd);
+                created++;
+            }
+            return created;
+        }
+
+        public async Task<int> AddAllPantryAsync(IEnumerable<PantryItem> pantryItems)
+        {
+            var all = pantryItems.ToList();
+            var existing = await _db.Table<ShoppingItem>().ToListAsync();
+
+            int created = 0;
+            foreach (var p in all)
+            {
+                var exists = existing.Any(s =>
+                    string.Equals((s.Name ?? "").Trim(), (p.Name ?? "").Trim(), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((s.Unit ?? ""), (p.Unit ?? ""), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((s.Category ?? ""), (p.Category ?? ""), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((s.Source ?? ""), "All Pantry", StringComparison.OrdinalIgnoreCase));
+
+                if (exists) continue;
+
+                var toAdd = new ShoppingItem
+                {
+                    Name = p.Name,
+                    Category = p.Category,
+                    Quantity = Math.Max(1, p.Quantity),
+                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "pcs" : p.Unit.Trim(),
+                    Source = "All Pantry",
+                    IsChecked = false
+                };
+                await _db.InsertAsync(toAdd);
+                created++;
+            }
+            return created;
+        }
+
+        public async Task<int> GenerateFromRecipesAsync(IEnumerable<Recipe> recipes)
+        {
+            var allRecipes = recipes.ToList();
+            var existing = await _db.Table<ShoppingItem>().ToListAsync();
+
+            int created = 0;
+
+            foreach (var r in allRecipes)
+            {
+                var lines = (r.Ingredients ?? "")
+                    .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(l => l.Trim())
+                    .Where(l => !string.IsNullOrWhiteSpace(l));
+
+                foreach (var line in lines)
+                {
+                    // Try to parse "Ingredient — qty unit" or "Ingredient - qty unit"
+                    var parts = line.Split(new[] { "—", "-" }, 2, StringSplitOptions.TrimEntries);
+                    var name = parts.Length >= 1 ? parts[0].Trim() : line;
+                    var qty = 1.0;
+                    var unit = "pcs";
+
+                    if (parts.Length == 2)
+                    {
+                        // naive parse: first token number, second token unit
+                        var tokens = parts[1].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                        if (tokens.Length >= 1 && double.TryParse(tokens[0], out var parsed))
+                            qty = Math.Max(1, parsed);
+                        if (tokens.Length >= 2)
+                            unit = tokens[1].Trim();
+                    }
+
+                    if (string.IsNullOrWhiteSpace(name)) continue;
+
+                    var exists = existing.Any(s =>
+                        string.Equals((s.Name ?? "").Trim(), name, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals((s.Unit ?? ""), unit, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals((s.Category ?? ""), (r.Category ?? "").Trim(), StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals((s.Source ?? ""), "Recipe", StringComparison.OrdinalIgnoreCase));
+
+                    if (exists) continue;
+
+                    var toAdd = new ShoppingItem
+                    {
+                        Name = name,
+                        Category = (r.Category ?? "").Trim(),
+                        Quantity = qty,
+                        Unit = unit,
+                        Source = "Recipe",
+                        IsChecked = false
+                    };
+                    await _db.InsertAsync(toAdd);
+                    created++;
+                }
+            }
+
             return created;
         }
 
@@ -94,7 +247,7 @@ namespace PantryPal.Services
 
                 await _pantry.AddAsync(pantryItem);
 
-                // ✅ FIX: do NOT delete shopping item, just leave it checked
+                // Leave item checked and present in shopping list
                 s.IsChecked = true;
                 await _db.UpdateAsync(s);
 
