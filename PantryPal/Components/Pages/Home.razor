@@ -1075,6 +1075,12 @@
                            aria-label="Search shopping items by name or category">
                 </div>
 
+                <button class="shopping-btn p-2 rounded-full surface-weak"
+                        aria-label="Add shopping item"
+                        @onclick="OpenAddShoppingAsync">
+                    <i class="bi bi-plus-lg text-xl shopping-icon" aria-hidden="true"></i>
+                </button>
+
                 <!-- NEW: Smart Add dropdown -->
                 <div class="smart-add">
                     <button class="shopping-btn p-2 rounded-full surface-weak"
