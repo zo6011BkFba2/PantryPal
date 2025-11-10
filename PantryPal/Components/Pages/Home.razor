@@ -9,6 +9,7 @@
 @inject PantryPal.Services.Abstractions.IPantryService PantryService
 @inject PantryPal.Services.Abstractions.IShoppingService ShoppingService
 @inject PantryPal.Services.Abstractions.IRecipeService RecipeService
+@inject PantryPal.Services.Abstractions.INotificationService NotificationService
 
 @code {
     // ===== Connection test (Settings section)
@@ -20,6 +21,7 @@
             message = await DbService.TestConnectionAsync();
         else
             message = "DatabaseService not available on this platform.";
+        NotificationService.Info("Connection test finished.");
     }
 
     // ===== Pantry data + state
@@ -83,6 +85,7 @@
         currentSettings.MatchSystemTheme = matchSystemTheme;
         currentSettings.DefaultLowStock = defaultLowStock;
         await SettingsService.SaveAsync(currentSettings);
+        NotificationService.Success("Settings saved.");
     }
 
     private async Task ApplyThemeAsync()
@@ -96,6 +99,7 @@
               else { document.documentElement.setAttribute('data-theme', choice); }
             })";
         await JS.InvokeVoidAsync("eval", script + $"('{choice}')");
+        NotificationService.Info($"Theme set to {(matchSystemTheme ? "System" : (darkMode ? "Dark" : "Light"))}.");
     }
 
     // Staged images for add/edit modals (data URLs for preview only)
@@ -159,6 +163,12 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Subscribe to NotificationService to bridge to JS toast
+        NotificationService.OnNotify += async n =>
+        {
+            await JS.InvokeVoidAsync("ppNotify", n.Message, n.Level.ToString(), n.DurationMs);
+        };
+
         await LoadSettingsAsync();
         pantryItems = await PantryService.GetAllAsync();
         shoppingItems = await ShoppingService.GetAllAsync();
@@ -176,6 +186,7 @@
         recipes = await RecipeService.GetAllAsync();
         recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
         StateHasChanged();
+        NotificationService.Info("Data refreshed.");
     }
 
     // ===== Pantry CRUD (strict validation)
@@ -209,6 +220,8 @@
         addModel = new PantryItem { Name = "", Category = "", Quantity = 0, Unit = "", ExpirationDate = null, ImageBlob = null, ImageMime = null, LowStockThreshold = null };
         addImageDataUrl = null;
         showAddItemModal = false;
+
+        NotificationService.Success("Item added to pantry.");
     }
 
     private void OpenEdit(PantryItem item)
@@ -250,12 +263,15 @@
 
         pantryItems = await PantryService.GetAllAsync();
         showEditItemModal = false;
+
+        NotificationService.Success("Item updated.");
     }
 
     private async Task RemoveItemAsync(int id)
     {
         await PantryService.DeleteAsync(id);
         pantryItems = await PantryService.GetAllAsync();
+        NotificationService.Warning("Item removed from pantry.");
     }
 
     private void SetCategory(string cat)
@@ -278,6 +294,7 @@
         addModel.ImageMime = string.IsNullOrWhiteSpace(mime) ? "image/png" : mime;
         addImageDataUrl = BuildDataUrl(addModel.ImageBlob, addModel.ImageMime);
         StateHasChanged();
+        NotificationService.Info("Photo added.");
     }
 
     private async Task OnEditImageSelected(InputFileChangeEventArgs e)
@@ -287,6 +304,7 @@
         editModel.ImageMime = string.IsNullOrWhiteSpace(mime) ? "image/png" : mime;
         editImageDataUrl = BuildDataUrl(editModel.ImageBlob, editModel.ImageMime);
         StateHasChanged();
+        NotificationService.Info("Photo updated.");
     }
 
     private static async Task<(byte[]? bytes, string? mime)> ReadBytesAsync(IBrowserFile file)
@@ -353,6 +371,8 @@
         await ShoppingService.AddAsync(item);
         shoppingItems = await ShoppingService.GetAllAsync();
         showAddShoppingModal = false;
+
+        NotificationService.Success("Shopping item added.");
     }
 
     private void OpenEditShopping(ShoppingItem s)
@@ -383,12 +403,15 @@
         await ShoppingService.UpdateAsync(shopEditModel);
         shoppingItems = await ShoppingService.GetAllAsync();
         showEditShoppingModal = false;
+
+        NotificationService.Success("Shopping item updated.");
     }
 
     private async Task RemoveShoppingAsync(int id)
     {
         await ShoppingService.DeleteAsync(id);
         shoppingItems = await ShoppingService.GetAllAsync();
+        NotificationService.Warning("Shopping item removed.");
     }
 
     private async Task ToggleCheckedAsync(ShoppingItem s)
@@ -396,18 +419,21 @@
         s.IsChecked = !s.IsChecked;
         await ShoppingService.UpdateAsync(s);
         shoppingItems = await ShoppingService.GetAllAsync();
+        NotificationService.Info(s.IsChecked ? "Item checked." : "Item unchecked.");
     }
 
     private async Task GenerateSmartListFromLowStockAsync()
     {
         var created = await ShoppingService.GenerateFromLowStockAsync(pantryItems);
         shoppingItems = await ShoppingService.GetAllAsync();
+        NotificationService.Info($"{created} item(s) added from low stock.");
     }
 
     private async Task AddCheckedToPantryAsync()
     {
         var count = await ShoppingService.AddCheckedItemsToPantryAsync();
         await RefreshAllAsync();
+        NotificationService.Success($"{count} checked item(s) added to pantry.");
     }
 
     // ===== NEW: Smart add dropdown state =====
@@ -445,30 +471,37 @@
         // If All Pantry selected, do only that
         if (smartAllPantry)
         {
-            await ShoppingService.AddAllPantryAsync(pantryItems);
+            var createdAll = await ShoppingService.AddAllPantryAsync(pantryItems);
+            NotificationService.Info($"{createdAll} item(s) added from all pantry.");
         }
         else
         {
             if (smartLowStock)
-                await ShoppingService.GenerateFromLowStockAsync(pantryItems);
+            {
+                var c = await ShoppingService.GenerateFromLowStockAsync(pantryItems);
+                NotificationService.Info($"{c} item(s) from low stock.");
+            }
 
             if (smartExpiring)
             {
                 var expiring = pantryItems.Where(p => IsExpiringSoon(p.ExpirationDate) && !IsExpired(p.ExpirationDate)).ToList();
-                await ShoppingService.GenerateFromExpiringAsync(expiring);
+                var c = await ShoppingService.GenerateFromExpiringAsync(expiring);
+                NotificationService.Info($"{c} item(s) from expiring.");
             }
 
             if (smartExpired)
             {
                 var expired = pantryItems.Where(p => IsExpired(p.ExpirationDate)).ToList();
-                await ShoppingService.GenerateFromExpiredAsync(expired);
+                var c = await ShoppingService.GenerateFromExpiredAsync(expired);
+                NotificationService.Info($"{c} item(s) from expired.");
             }
         }
 
         if (smartRecipes)
         {
             // Use all recipes currently loaded; service will parse ingredients
-            await ShoppingService.GenerateFromRecipesAsync(recipes);
+            var c = await ShoppingService.GenerateFromRecipesAsync(recipes);
+            NotificationService.Info($"{c} item(s) added from recipes.");
         }
 
         // refresh UI
@@ -476,6 +509,7 @@
         showSmartAddMenu = false;
         // reset toggles
         smartLowStock = smartExpiring = smartExpired = smartAllPantry = smartRecipes = false;
+        NotificationService.Success("Smart add complete.");
     }
 
     // ===== Shopping filters (category + search, mirroring pantry)
@@ -576,6 +610,7 @@
         recipeAddModel.ImageBlob = bytes;
         recipeAddModel.ImageMime = string.IsNullOrWhiteSpace(mime) ? "image/png" : mime;
         StateHasChanged();
+        NotificationService.Info("Recipe photo added.");
     }
 
     private async Task OnEditRecipeImageSelected(InputFileChangeEventArgs e)
@@ -584,6 +619,7 @@
         recipeEditModel.ImageBlob = bytes;
         recipeEditModel.ImageMime = string.IsNullOrWhiteSpace(mime) ? "image/png" : mime;
         StateHasChanged();
+        NotificationService.Info("Recipe photo updated.");
     }
 
     private void OpenAddRecipe(string? presetCategory = null)
@@ -624,6 +660,8 @@
         recipes = await RecipeService.GetAllAsync();
         recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
         showAddRecipeModal = false;
+
+        NotificationService.Success("Recipe added.");
     }
 
     private void OpenEditRecipe(Recipe r)
@@ -659,6 +697,8 @@
         recipes = await RecipeService.GetAllAsync();
         recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
         showEditRecipeModal = false;
+
+        NotificationService.Success("Recipe updated.");
     }
 
     private async Task DeleteRecipeAsync(int id)
@@ -666,6 +706,7 @@
         await RecipeService.DeleteAsync(id);
         recipes = await RecipeService.GetAllAsync();
         recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
+        NotificationService.Warning("Recipe deleted.");
     }
 }
 
@@ -2000,6 +2041,27 @@
                 showToast(text);
             });
         });
+
+        // NEW: Global in-app notification bridge for Blazor interop
+        // Level: "Info" | "Success" | "Warning" | "Error"
+        window.ppNotify = function (text, level, durationMs) {
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toast-text');
+            if (!toast || !toastText) return;
+
+            toastText.textContent = text || 'Action complete.';
+            // Level-based styling (optional subtle tint via data attribute)
+            toast.setAttribute('data-level', level || 'Info');
+
+            toast.classList.remove('hidden');
+            toast.classList.add('show');
+
+            const d = typeof durationMs === 'number' && durationMs > 0 ? durationMs : 1600;
+            setTimeout(() => {
+                toast.classList.remove('show');
+                toast.classList.add('hidden');
+            }, d);
+        };
 
         // Note: Removed three-dot recipe menu logic for consistency across lists
     })();
