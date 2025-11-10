@@ -62,7 +62,7 @@ namespace PantryPal.Services
                     Name = p.Name,
                     Category = p.Category,
                     Quantity = Math.Max(1, p.Quantity),
-                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "pcs" : p.Unit.Trim(),
+                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "" : p.Unit.Trim(),
                     Source = "Low Stock",
                     IsChecked = false
                 };
@@ -93,7 +93,7 @@ namespace PantryPal.Services
                     Name = p.Name,
                     Category = p.Category,
                     Quantity = Math.Max(1, p.Quantity),
-                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "pcs" : p.Unit.Trim(),
+                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "" : p.Unit.Trim(),
                     Source = "Expiring",
                     IsChecked = false
                 };
@@ -124,7 +124,7 @@ namespace PantryPal.Services
                     Name = p.Name,
                     Category = p.Category,
                     Quantity = Math.Max(1, p.Quantity),
-                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "pcs" : p.Unit.Trim(),
+                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "" : p.Unit.Trim(),
                     Source = "Expired",
                     IsChecked = false
                 };
@@ -155,7 +155,7 @@ namespace PantryPal.Services
                     Name = p.Name,
                     Category = p.Category,
                     Quantity = Math.Max(1, p.Quantity),
-                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "pcs" : p.Unit.Trim(),
+                    Unit = string.IsNullOrWhiteSpace(p.Unit) ? "" : p.Unit.Trim(),
                     Source = "All Pantry",
                     IsChecked = false
                 };
@@ -185,7 +185,7 @@ namespace PantryPal.Services
                     var parts = line.Split(new[] { "—", "-" }, 2, StringSplitOptions.TrimEntries);
                     var name = parts.Length >= 1 ? parts[0].Trim() : line;
                     var qty = 1.0;
-                    var unit = "pcs";
+                    var unit = "";
 
                     if (parts.Length == 2)
                     {
