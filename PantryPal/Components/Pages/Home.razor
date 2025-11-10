@@ -810,15 +810,6 @@
             </div>
         </div>
 
-        <!-- Category Filters (functional) -->
-        <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Category filters">
-            @foreach (var cat in DistinctCategories)
-            {
-                var active = string.Equals(selectedCategory, cat, StringComparison.OrdinalIgnoreCase);
-                <button class="chip @(active ? "chip-active" : "")" @onclick="@(() => SetCategory(cat))">@cat</button>
-            }
-        </div>
-
         <!-- Consolidated Insights -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" aria-label="Pantry insights">
             <div class="surface p-4 rounded-xl shadow-sm">
@@ -841,33 +832,13 @@
             </div>
         </div>
 
-        <!-- Nearby stores -->
-        <div class="space-y-3 mb-8" aria-label="Nearby stores">
-            <div class="surface p-4 rounded-xl shadow-sm">
-                <div class="flex justify-between items-center">
-                    <div class="flex items-center gap-3">
-                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
-                        <div>
-                            <h3 class="font-medium">HEB - Portland</h3>
-                            <p class="text-sm text-gray-500">Suggested for Milk, Apples</p>
-                        </div>
-                    </div>
-                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
-                </div>
-            </div>
-
-            <div class="surface p-4 rounded-xl shadow-sm">
-                <div class="flex justify-between items-center">
-                    <div class="flex items-center gap-3">
-                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
-                        <div>
-                            <h3 class="font-medium">Costco - Corpus Christi</h3>
-                            <p class="text-sm text-gray-500">Suggested for Yogurt</p>
-                        </div>
-                    </div>
-                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
-                </div>
-            </div>
+        <!-- Category Filters (functional) -->
+        <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Category filters">
+            @foreach (var cat in DistinctCategories)
+            {
+                var active = string.Equals(selectedCategory, cat, StringComparison.OrdinalIgnoreCase);
+                <button class="chip @(active ? "chip-active" : "")" @onclick="@(() => SetCategory(cat))">@cat</button>
+            }
         </div>
 
         <!-- Pantry Items (dynamic only) -->
@@ -1151,6 +1122,35 @@
                             </div>
                         </div>
                     }
+                </div>
+            </div>
+        </div>
+
+        <!-- Nearby stores -->
+        <div class="space-y-3 mb-8" aria-label="Nearby stores">
+            <div class="surface p-4 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
+                        <div>
+                            <h3 class="font-medium">HEB - Portland</h3>
+                            <p class="text-sm text-gray-500">Suggested for Milk, Apples</p>
+                        </div>
+                    </div>
+                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
+                </div>
+            </div>
+
+            <div class="surface p-4 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
+                        <div>
+                            <h3 class="font-medium">Costco - Corpus Christi</h3>
+                            <p class="text-sm text-gray-500">Suggested for Yogurt</p>
+                        </div>
+                    </div>
+                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
                 </div>
             </div>
         </div>
