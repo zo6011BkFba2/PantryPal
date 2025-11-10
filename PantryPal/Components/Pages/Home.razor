@@ -841,6 +841,35 @@
             </div>
         </div>
 
+        <!-- Nearby stores -->
+        <div class="space-y-3 mb-8" aria-label="Nearby stores">
+            <div class="surface p-4 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
+                        <div>
+                            <h3 class="font-medium">HEB - Portland</h3>
+                            <p class="text-sm text-gray-500">Suggested for Milk, Apples</p>
+                        </div>
+                    </div>
+                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
+                </div>
+            </div>
+
+            <div class="surface p-4 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
+                        <div>
+                            <h3 class="font-medium">Costco - Corpus Christi</h3>
+                            <p class="text-sm text-gray-500">Suggested for Yogurt</p>
+                        </div>
+                    </div>
+                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Pantry Items (dynamic only) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             @foreach (var item in FilteredSortedPantryItems)
@@ -1338,6 +1367,18 @@
                     <i class="bi bi-plus-lg text-xl shopping-icon" aria-hidden="true"></i>
                 </button>
             </div>
+        </div>
+
+        <div class="card p-4 rounded-xl shadow-sm mb-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:gap-3">
+                <label for="recipe-prompt" class="sr-only">AI recipe prompt</label>
+                <input id="recipe-prompt" type="text" class="input flex-1" placeholder="Describe what you want (e.g., quick breakfasts using apples)">
+                <div class="flex gap-2 mt-3 sm:mt-0">
+                    <button class="secondary-btn" data-action="toast" data-text="Regenerated using all pantry (mock)">Regenerate from all pantry</button>
+                    <button class="primary-btn" data-action="toast" data-text="Regenerated using expiring items (mock)">Regenerate from expiring</button>
+                </div>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">Mock AI prompter: no real generation. Buttons will refresh suggestions (mock).</p>
         </div>
 
         <!-- Recipe category filters -->
