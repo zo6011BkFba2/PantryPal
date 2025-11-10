@@ -14,7 +14,12 @@ namespace PantryPal.Models
 
         public bool MatchSystemTheme { get; set; } = true;
 
-        // NEW: default low stock threshold used when item doesn't define its own
+        // Default low stock threshold used when an item doesn't define its own
         public double DefaultLowStock { get; set; } = 1.0;
+
+        // NEW: notifications settings
+        public bool EnableExpiringAlerts { get; set; } = true;
+
+        public bool EnableLowStockAlerts { get; set; } = true;
     }
 }

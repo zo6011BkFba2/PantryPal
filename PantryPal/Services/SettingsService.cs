@@ -21,6 +21,38 @@ namespace PantryPal.Services
                 var defaults = new AppSettings(); // uses default values
                 _db.InsertAsync(defaults).Wait();
             }
+
+            // Lightweight migrations for new columns (SQLite only adds columns via ALTER TABLE)
+            _ = EnsureColumnAsync("AppSettings", "EnableExpiringAlerts", "INTEGER");
+            _ = EnsureColumnAsync("AppSettings", "EnableLowStockAlerts", "INTEGER");
+        }
+
+        private async Task EnsureColumnAsync(string table, string column, string type)
+        {
+            try
+            {
+                var info = await _db.QueryAsync<TableInfo>($"PRAGMA table_info({table})");
+                var hasColumn = info.Any(c => string.Equals(c.name, column, StringComparison.OrdinalIgnoreCase));
+                if (!hasColumn)
+                {
+                    await _db.ExecuteAsync($"ALTER TABLE {table} ADD COLUMN {column} {type} DEFAULT 1");
+                }
+            }
+            catch
+            {
+                // best-effort; ignore if platform doesn't support pragma/alter
+            }
+        }
+
+        private sealed class TableInfo
+        {
+            // columns per PRAGMA table_info: cid,name,type,notnull,dflt_value,pk
+            public int cid { get; set; }
+            public string name { get; set; } = "";
+            public string type { get; set; } = "";
+            public int notnull { get; set; }
+            public string? dflt_value { get; set; }
+            public int pk { get; set; }
         }
 
         public async Task<AppSettings> GetAsync()

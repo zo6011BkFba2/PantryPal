@@ -68,6 +68,10 @@
     private bool matchSystemTheme = true;
     private double defaultLowStock = 1.0;
 
+    // NEW: notification settings bound to AppSettings
+    private bool enableExpiringAlerts = true;
+    private bool enableLowStockAlerts = true;
+
     private async Task LoadSettingsAsync()
     {
         currentSettings = await SettingsService.GetAsync();
@@ -75,6 +79,8 @@
         darkMode = currentSettings.DarkMode;
         matchSystemTheme = currentSettings.MatchSystemTheme;
         defaultLowStock = currentSettings.DefaultLowStock;
+        enableExpiringAlerts = currentSettings.EnableExpiringAlerts;
+        enableLowStockAlerts = currentSettings.EnableLowStockAlerts;
         await ApplyThemeAsync(); // Sync UI theme on load
     }
 
@@ -85,6 +91,8 @@
         currentSettings.DarkMode = darkMode;
         currentSettings.MatchSystemTheme = matchSystemTheme;
         currentSettings.DefaultLowStock = defaultLowStock;
+        currentSettings.EnableExpiringAlerts = enableExpiringAlerts;
+        currentSettings.EnableLowStockAlerts = enableLowStockAlerts;
         await SettingsService.SaveAsync(currentSettings);
         NotificationService.Success("Settings saved.");
     }
@@ -1906,7 +1914,7 @@
     </div>
 </div>
 
-<!-- Notification Settings Modal (mock) -->
+<!-- Notification Settings Modal (real, persistent) -->
 <div id="notification-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="notification-title">
     <div class="modal-card" role="document">
         <div class="modal-header">
@@ -1917,25 +1925,45 @@
         </div>
         <div class="modal-body">
             <div class="form-field">
-                <label class="label" for="notif-exp-days">Expiration alerts</label>
-                <input id="notif-exp-days" type="number" min="0" max="30" class="input" placeholder="Days before" value="@alertDays" />
+                <label class="label" for="notif-exp-enable">Expiration alerts</label>
+                <div class="toggle">
+                    <input type="checkbox"
+                           id="notif-exp-enable"
+                           class="toggle-checkbox"
+                           @bind="enableExpiringAlerts"
+                           @bind:event="onchange"
+                           @bind:after="async () => await SaveSettingsAsync()" />
+                    <label for="notif-exp-enable" class="toggle-label" aria-hidden="true"></label>
+                </div>
             </div>
+
+            <div class="form-field">
+                <label class="label" for="notif-exp-days">Days before expiry</label>
+                <input id="notif-exp-days"
+                       type="number"
+                       min="0"
+                       max="30"
+                       class="input w-20"
+                       @bind="alertDays"
+                       @bind:event="onchange"
+                       @bind:after="async () => await SaveSettingsAsync()" />
+            </div>
+
             <div class="form-field">
                 <label class="label" for="notif-low-stock">Low stock alerts</label>
-                <select id="notif-low-stock" class="input">
-                    <option>Enabled</option>
-                    <option>Disabled</option>
-                </select>
+                <div class="toggle">
+                    <input type="checkbox"
+                           id="notif-low-stock"
+                           class="toggle-checkbox"
+                           @bind="enableLowStockAlerts"
+                           @bind:event="onchange"
+                           @bind:after="async () => await SaveSettingsAsync()" />
+                    <label for="notif-low-stock" class="toggle-label" aria-hidden="true"></label>
+                </div>
             </div>
-            <div class="form-field">
-                <label class="label" for="notif-channel">Delivery channel</label>
-                <select id="notif-channel" class="input">
-                    <option>In-app only</option>
-                    <option>Push + In-app</option>
-                </select>
-            </div>
+
             <div class="pt-2">
-                <button class="primary-btn w-full" data-action="toast" data-text="Notification settings saved (mock)">
+                <button class="primary-btn w-full" @onclick="SaveSettingsAsync">
                     <i class="bi bi-save" aria-hidden="true"></i><span>Save</span>
                 </button>
             </div>
@@ -2061,8 +2089,7 @@
             });
         });
 
-        // NEW: Global in-app notification bridge for Blazor interop
-        // Level: "Info" | "Success" | "Warning" | "Error"
+        // Global in-app notification bridge for Blazor interop
         window.ppNotify = function (text, level, durationMs) {
             const toast = document.getElementById('toast');
             const toastText = document.getElementById('toast-text');
@@ -2081,7 +2108,5 @@
                 toast.classList.add('hidden');
             }, d);
         };
-
-        // Note: Removed three-dot recipe menu logic for consistency across lists
     })();
 </script>
