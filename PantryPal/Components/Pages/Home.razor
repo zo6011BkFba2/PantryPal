@@ -54,7 +54,8 @@
         ExpirationDate = null,
         ImageBlob = null,
         ImageMime = null,
-        LowStockThreshold = null
+        LowStockThreshold = null,
+        Nutrition = "" // NEW
     };
 
     private PantryItem editModel = new PantryItem();
@@ -210,14 +211,15 @@
             ExpirationDate = addModel.ExpirationDate,
             ImageBlob = addModel.ImageBlob,
             ImageMime = addModel.ImageMime,
-            LowStockThreshold = addModel.LowStockThreshold
+            LowStockThreshold = addModel.LowStockThreshold,
+            Nutrition = (addModel.Nutrition ?? "").Trim() // NEW
         };
 
         await PantryService.AddAsync(newItem);
 
         pantryItems = await PantryService.GetAllAsync();
 
-        addModel = new PantryItem { Name = "", Category = "", Quantity = 0, Unit = "", ExpirationDate = null, ImageBlob = null, ImageMime = null, LowStockThreshold = null };
+        addModel = new PantryItem { Name = "", Category = "", Quantity = 0, Unit = "", ExpirationDate = null, ImageBlob = null, ImageMime = null, LowStockThreshold = null, Nutrition = "" };
         addImageDataUrl = null;
         showAddItemModal = false;
 
@@ -237,7 +239,8 @@
             ExpirationDate = item.ExpirationDate,
             ImageBlob = item.ImageBlob,
             ImageMime = item.ImageMime,
-            LowStockThreshold = item.LowStockThreshold
+            LowStockThreshold = item.LowStockThreshold,
+            Nutrition = item.Nutrition // NEW
         };
         editImageDataUrl = BuildDataUrl(editModel.ImageBlob, editModel.ImageMime);
         showEditItemModal = true;
@@ -258,6 +261,7 @@
         editModel.Name = editModel.Name.Trim();
         editModel.Category = editModel.Category.Trim();
         editModel.Unit = editModel.Unit.Trim();
+        editModel.Nutrition = (editModel.Nutrition ?? "").Trim(); // NEW
 
         await PantryService.UpdateAsync(editModel);
 
@@ -919,13 +923,16 @@
                             }
                         </p>
                         <p class="text-xs text-gray-400">@(!string.IsNullOrWhiteSpace(item.Category) ? item.Category : "Uncategorized")</p>
+
+                        <!-- NEW: Nutritional insights (same format as recipes) -->
                         <div class="insights-box mt-2" aria-live="polite">
                             <div class="flex items-center gap-2">
                                 <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
                                 <p class="text-sm font-medium">Nutritional insights</p>
                             </div>
-                            <p class="text-xs text-gray-600 mt-1">—</p>
+                            <p class="text-xs text-gray-600 mt-1">@(!string.IsNullOrWhiteSpace(item.Nutrition) ? item.Nutrition : "—")</p>
                         </div>
+
                         <div class="text-xs text-gray-500">
                             Low stock threshold: @(item.LowStockThreshold?.ToString() ?? defaultLowStock.ToString())
                         </div>
@@ -1004,6 +1011,12 @@
                 <div class="form-field">
                     <label class="label" for="item-lowstock">Low stock at or below</label>
                     <input id="item-lowstock" type="number" step="0.01" min="0" class="input" placeholder="@defaultLowStock" @bind="addModel.LowStockThreshold">
+                </div>
+
+                <!-- NEW: Nutrition notes (same field as recipe) -->
+                <div class="form-field">
+                    <label class="label" for="item-nutrition">Nutrition notes</label>
+                    <textarea id="item-nutrition" class="input" rows="2" placeholder="Calories, macros, etc." @bind="addModel.Nutrition"></textarea>
                 </div>
 
                 <div class="pt-2 text-sm" aria-live="polite">
@@ -1097,6 +1110,12 @@
                 <div class="form-field">
                     <label class="label" for="edit-lowstock">Low stock at or below</label>
                     <input id="edit-lowstock" type="number" step="0.01" min="0" class="input" placeholder="@defaultLowStock" @bind="editModel.LowStockThreshold">
+                </div>
+
+                <!-- NEW: Nutrition notes -->
+                <div class="form-field">
+                    <label class="label" for="edit-nutrition">Nutrition notes</label>
+                    <textarea id="edit-nutrition" class="input" rows="2" @bind="editModel.Nutrition"></textarea>
                 </div>
 
                 <div class="pt-2 text-sm" aria-live="polite">
@@ -1674,13 +1693,16 @@
                     <div class="p-4">
                         <h3 class="font-medium">@item.Name</h3>
                         <p class="text-sm text-gray-500">@item.Quantity @item.Unit • Expires in @days day@(days == 1 ? "" : "s")</p>
+
+                        <!-- NEW: Nutritional insights (same format as recipes) -->
                         <div class="insights-box mt-2" aria-live="polite">
                             <div class="flex items-center gap-2">
                                 <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
                                 <p class="text-sm font-medium">Nutritional insights</p>
                             </div>
-                            <p class="text-xs text-gray-600 mt-1">—</p>
+                            <p class="text-xs text-gray-600 mt-1">@(!string.IsNullOrWhiteSpace(item.Nutrition) ? item.Nutrition : "—")</p>
                         </div>
+
                         <div class="text-xs text-gray-500">
                             Low stock threshold: @(item.LowStockThreshold?.ToString() ?? defaultLowStock.ToString())
                         </div>

@@ -30,5 +30,9 @@ namespace PantryPal.Models
 
         // NEW: per-item low stock threshold; when Quantity <= threshold, item is considered low stock
         public double? LowStockThreshold { get; set; }
+
+        // NEW: Nutrition notes (same concept and format as Recipe.Nutrition)
+        [MaxLength(400)]
+        public string Nutrition { get; set; } = "";
     }
 }
