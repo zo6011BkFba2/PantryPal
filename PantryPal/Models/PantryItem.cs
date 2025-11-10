@@ -27,5 +27,8 @@ namespace PantryPal.Models
         // New: MIME type for the image blob (e.g., "image/jpeg", "image/png")
         [MaxLength(100)]
         public string? ImageMime { get; set; }
+
+        // NEW: per-item low stock threshold; when Quantity <= threshold, item is considered low stock
+        public double? LowStockThreshold { get; set; }
     }
 }

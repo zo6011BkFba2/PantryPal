@@ -13,5 +13,8 @@ namespace PantryPal.Models
         public bool DarkMode { get; set; } = false;
 
         public bool MatchSystemTheme { get; set; } = true;
+
+        // NEW: default low stock threshold used when item doesn't define its own
+        public double DefaultLowStock { get; set; } = 1.0;
     }
 }

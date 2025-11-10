@@ -51,7 +51,8 @@
         Unit = "",
         ExpirationDate = null,
         ImageBlob = null,
-        ImageMime = null
+        ImageMime = null,
+        LowStockThreshold = null
     };
 
     private PantryItem editModel = new PantryItem();
@@ -62,6 +63,7 @@
     private int alertDays = 3;
     private bool darkMode = false;
     private bool matchSystemTheme = true;
+    private double defaultLowStock = 1.0;
 
     private async Task LoadSettingsAsync()
     {
@@ -69,6 +71,7 @@
         alertDays = currentSettings.AlertDays;
         darkMode = currentSettings.DarkMode;
         matchSystemTheme = currentSettings.MatchSystemTheme;
+        defaultLowStock = currentSettings.DefaultLowStock;
         await ApplyThemeAsync(); // Sync UI theme on load
     }
 
@@ -78,6 +81,7 @@
         currentSettings.AlertDays = alertDays;
         currentSettings.DarkMode = darkMode;
         currentSettings.MatchSystemTheme = matchSystemTheme;
+        currentSettings.DefaultLowStock = defaultLowStock;
         await SettingsService.SaveAsync(currentSettings);
     }
 
@@ -194,14 +198,15 @@
             Unit = addModel.Unit.Trim(),
             ExpirationDate = addModel.ExpirationDate,
             ImageBlob = addModel.ImageBlob,
-            ImageMime = addModel.ImageMime
+            ImageMime = addModel.ImageMime,
+            LowStockThreshold = addModel.LowStockThreshold
         };
 
         await PantryService.AddAsync(newItem);
 
         pantryItems = await PantryService.GetAllAsync();
 
-        addModel = new PantryItem { Name = "", Category = "", Quantity = 0, Unit = "", ExpirationDate = null, ImageBlob = null, ImageMime = null };
+        addModel = new PantryItem { Name = "", Category = "", Quantity = 0, Unit = "", ExpirationDate = null, ImageBlob = null, ImageMime = null, LowStockThreshold = null };
         addImageDataUrl = null;
         showAddItemModal = false;
     }
@@ -218,7 +223,8 @@
             Unit = item.Unit,
             ExpirationDate = item.ExpirationDate,
             ImageBlob = item.ImageBlob,
-            ImageMime = item.ImageMime
+            ImageMime = item.ImageMime,
+            LowStockThreshold = item.LowStockThreshold
         };
         editImageDataUrl = BuildDataUrl(editModel.ImageBlob, editModel.ImageMime);
         showEditItemModal = true;
@@ -775,7 +781,7 @@
             <span class="text-xs mt-1">Expiring</span>
         </a>
         <a href="javascript:void(0)" data-route="#settings"
-           class="mobile-nav-btn flex flex-col items-center text-gray-500"
+           class="mobile-nav-btn flex flex col items-center text-gray-500"
            aria-label="Settings">
             <i class="bi bi-gear-fill text-xl" aria-hidden="true"></i>
             <span class="text-xs mt-1">Settings</span>
@@ -827,7 +833,7 @@
             <div class="surface p-4 rounded-xl shadow-sm">
                 <p class="text-sm text-gray-500">Low stock</p>
                 <p class="text-2xl font-bold">
-                    @pantryItems.Count(i => i.Quantity > 0 && i.Quantity <= 1)
+                    @pantryItems.Count(i => i.Quantity > 0 && i.Quantity <= (i.LowStockThreshold ?? defaultLowStock))
                 </p>
             </div>
         </div>
@@ -881,6 +887,9 @@
                                 <p class="text-sm font-medium">Nutritional insights</p>
                             </div>
                             <p class="text-xs text-gray-600 mt-1">—</p>
+                        </div>
+                        <div class="text-xs text-gray-500">
+                            Low stock threshold: @(item.LowStockThreshold?.ToString() ?? defaultLowStock.ToString())
                         </div>
                         <div class="flex gap-2 mt-3">
                             <button class="icon-btn" aria-label="Edit @item.Name" @onclick="@(() => OpenEdit(item))">
@@ -951,6 +960,12 @@
                     <input id="item-exp" type="date" class="input"
                            @bind="addModel.ExpirationDate"
                            @bind:format="yyyy-MM-dd">
+                </div>
+
+                <!-- NEW: Per-item low stock threshold -->
+                <div class="form-field">
+                    <label class="label" for="item-lowstock">Low stock at or below</label>
+                    <input id="item-lowstock" type="number" step="0.01" min="0" class="input" placeholder="@defaultLowStock" @bind="addModel.LowStockThreshold">
                 </div>
 
                 <div class="pt-2 text-sm" aria-live="polite">
@@ -1038,6 +1053,12 @@
                     <input id="edit-exp" type="date" class="input"
                            @bind="editModel.ExpirationDate"
                            @bind:format="yyyy-MM-dd">
+                </div>
+
+                <!-- NEW: Per-item low stock threshold -->
+                <div class="form-field">
+                    <label class="label" for="edit-lowstock">Low stock at or below</label>
+                    <input id="edit-lowstock" type="number" step="0.01" min="0" class="input" placeholder="@defaultLowStock" @bind="editModel.LowStockThreshold">
                 </div>
 
                 <div class="pt-2 text-sm" aria-live="polite">
@@ -1622,6 +1643,9 @@
                             </div>
                             <p class="text-xs text-gray-600 mt-1">—</p>
                         </div>
+                        <div class="text-xs text-gray-500">
+                            Low stock threshold: @(item.LowStockThreshold?.ToString() ?? defaultLowStock.ToString())
+                        </div>
                         <div class="flex gap-2 mt-3">
                             <button class="icon-btn" aria-label="Remove @item.Name" @onclick="@(() => RemoveItemAsync(item.Id))">
                                 <i class="bi bi-trash" aria-hidden="true"></i>
@@ -1694,6 +1718,25 @@
                                    @bind:event="onchange"
                                    @bind:after="async () => await SaveSettingsAsync()" />
                             <button class="secondary-btn" data-action="open-modal" data-target="#notification-modal">Advanced</button>
+                        </div>
+                    </div>
+
+                    <!-- NEW: Default Low Stock Threshold -->
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-medium">Default low stock threshold</p>
+                            <p class="text-sm text-gray-500">Used when an item doesn't have its own threshold</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="default-lowstock" class="sr-only">Default low stock</label>
+                            <input id="default-lowstock"
+                                   type="number"
+                                   step="0.01"
+                                   min="0"
+                                   class="input w-20"
+                                   @bind="defaultLowStock"
+                                   @bind:event="onchange"
+                                   @bind:after="async () => await SaveSettingsAsync()" />
                         </div>
                     </div>
 

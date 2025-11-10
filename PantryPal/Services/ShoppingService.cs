@@ -8,10 +8,12 @@ namespace PantryPal.Services
     {
         private readonly SQLiteAsyncConnection _db;
         private readonly IPantryService _pantry;
+        private readonly ISettingsService _settings;
 
-        public ShoppingService(IPantryService pantry)
+        public ShoppingService(IPantryService pantry, ISettingsService settings)
         {
             _pantry = pantry;
+            _settings = settings;
             var dbPath = Path.Combine(FileSystem.AppDataDirectory, "pantrypal.db");
             _db = new SQLiteAsyncConnection(dbPath);
             _db.CreateTableAsync<ShoppingItem>().Wait();
@@ -43,7 +45,15 @@ namespace PantryPal.Services
 
         public async Task<int> GenerateFromLowStockAsync(IEnumerable<PantryItem> pantryItems)
         {
-            var lowStock = pantryItems.Where(p => p.Quantity > 0 && p.Quantity <= 1).ToList();
+            var settings = await _settings.GetAsync();
+            var defaultThreshold = settings.DefaultLowStock <= 0 ? 1.0 : settings.DefaultLowStock;
+
+            var lowStock = pantryItems
+                .Where(p =>
+                    p.Quantity > 0 &&
+                    p.Quantity <= (p.LowStockThreshold ?? defaultThreshold))
+                .ToList();
+
             var existing = await _db.Table<ShoppingItem>().ToListAsync();
 
             int created = 0;
@@ -242,7 +252,8 @@ namespace PantryPal.Services
                     Unit = s.Unit,
                     ExpirationDate = null,
                     ImageBlob = null,
-                    ImageMime = null
+                    ImageMime = null,
+                    LowStockThreshold = null
                 };
 
                 await _pantry.AddAsync(pantryItem);
