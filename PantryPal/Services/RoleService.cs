@@ -15,6 +15,8 @@ namespace PantryPal.Services
             var dbPath = Path.Combine(FileSystem.AppDataDirectory, "pantrypal.db");
             _db = new SQLiteAsyncConnection(dbPath);
             _db.CreateTableAsync<Role>().Wait();
+            // Ensure the user-role link table exists for hard deletes
+            _db.CreateTableAsync<UserRoleLink>().Wait();
         }
 
         public async Task<ApiResult<List<Role>>> GetAllAsync()
@@ -62,6 +64,26 @@ namespace PantryPal.Services
             r.IsActive = true;
             await _db.UpdateAsync(r);
             return ApiResult<bool>.Ok(true, "Role activated.");
+        }
+
+        // NEW: permanently delete a role and its links
+        public async Task<ApiResult<bool>> HardDeleteAsync(int id)
+        {
+            // Find role
+            var role = await _db.FindAsync<Role>(id);
+            if (role is null) return ApiResult<bool>.Fail("Role not found.");
+
+            // Remove all user-role links first
+            var links = await _db.Table<UserRoleLink>().Where(x => x.RoleId == id).ToListAsync();
+            foreach (var link in links)
+            {
+                await _db.DeleteAsync(link);
+            }
+
+            // Permanently remove role
+            await _db.DeleteAsync(role);
+
+            return ApiResult<bool>.Ok(true, "Role permanently deleted.");
         }
     }
 }

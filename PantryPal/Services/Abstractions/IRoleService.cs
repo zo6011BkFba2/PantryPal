@@ -1,6 +1,5 @@
 ﻿// Services/Abstractions/IRoleService.cs
 using PantryPal.Models;
-using System.Data;
 
 namespace PantryPal.Services.Abstractions
 {
@@ -12,5 +11,8 @@ namespace PantryPal.Services.Abstractions
         Task<ApiResult<bool>> UpdateAsync(Role role);
         Task<ApiResult<bool>> DeleteAsync(int id);
         Task<ApiResult<bool>> ActivateAsync(int id);
+
+        // NEW: permanently delete a role and its links
+        Task<ApiResult<bool>> HardDeleteAsync(int id);
     }
 }

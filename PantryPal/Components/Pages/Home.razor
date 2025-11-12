@@ -833,6 +833,17 @@
         userRolesMap[u.Id] = rolesRes.Value ?? new List<Role>();
         StateHasChanged();
     }
+
+    private async Task HardDeleteRoleAsync(Role r)
+    {
+        var res = await RoleService.HardDeleteAsync(r.Id);
+        if (res.IsSuccessful)
+            NotificationService.Warning("Role permanently deleted.");
+        else
+            NotificationService.Error(res.Message);
+
+        await LoadAdminDataAsync();
+    }
 }
 
 <!-- Skip links for accessibility -->
@@ -1914,9 +1925,7 @@
                             <p class="font-medium">Roles</p>
                             <p class="text-sm text-gray-500">@((Auth.IsAuthenticated && Auth.CurrentRoles.Any()) ? string.Join(", ", Auth.CurrentRoles.Select(r => r.Name)) : "None")</p>
                         </div>
-                        <button class="icon-btn" aria-label="Manage roles" @onclick="() => showAdminRoles = true">
-                            <i class="bi bi-shield-lock" aria-hidden="true"></i>
-                        </button>
+                        <!-- Removed 'Manage roles' button from Account. Only available under Admin Settings. -->
                     </div>
                 </div>
             </div>
@@ -2018,7 +2027,7 @@
                         <div class="flex justify-between items-center">
                             <div>
                                 <p class="font-medium">Manage Roles</p>
-                                <p class="text-sm text-gray-500">Create, activate, or deactivate roles</p>
+                                <p class="text-sm text-gray-500">Create, activate, deactivate, or delete roles</p>
                             </div>
                             <button class="icon-btn" @onclick="async () => { showAdminRoles = true; await LoadAdminDataAsync(); }">
                                 <i class="bi bi-shield-lock" aria-hidden="true"></i>
@@ -2205,7 +2214,7 @@
             <div class="form-field">
                 <label class="label" for="new-role-name">New role name</label>
                 <input id="new-role-name" type="text" class="input" @bind="newRole.Name" placeholder="e.g., Manager">
-                <div class="mt-2">
+                <div class="mt-2 flex gap-2">
                     <button class="primary-btn" @onclick="async () => { var r = await RoleService.InsertAsync(newRole); NotificationService.Success(r.Message); newRole = new Role(); await LoadAdminDataAsync(); }">
                         <i class="bi bi-save"></i><span>Create role</span>
                     </button>
@@ -2223,6 +2232,9 @@
                             </button>
                             <button class="icon-btn" title="Deactivate" @onclick="async () => { var res = await RoleService.DeleteAsync(r.Id); NotificationService.Warning(res.Message); await LoadAdminDataAsync(); }">
                                 <i class="bi bi-toggle-off"></i>
+                            </button>
+                            <button class="icon-btn" title="Delete permanently" @onclick="async () => await HardDeleteRoleAsync(r)">
+                                <i class="bi bi-trash3"></i>
                             </button>
                         </div>
                     </div>
