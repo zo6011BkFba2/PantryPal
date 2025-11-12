@@ -123,6 +123,16 @@ namespace PantryPal.Services
             return ApiResult<bool>.Ok(true, "User activated.");
         }
 
+        // NEW: Deactivate user (set IsActive = false without deleting)
+        public async Task<ApiResult<bool>> DeactivateAsync(int id)
+        {
+            var u = await _db.FindAsync<User>(id);
+            if (u is null) return ApiResult<bool>.Fail("User not found.");
+            u.IsActive = false;
+            await _db.UpdateAsync(u);
+            return ApiResult<bool>.Ok(true, "User deactivated.");
+        }
+
         public async Task<ApiResult<bool>> AssignRoleAsync(int userId, int roleId)
         {
             var u = await _db.FindAsync<User>(userId);

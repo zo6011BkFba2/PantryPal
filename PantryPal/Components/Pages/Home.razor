@@ -2020,7 +2020,7 @@
                         <div class="flex justify-between items-center">
                             <div>
                                 <p class="font-medium">Manage Users</p>
-                                <p class="text-sm text-gray-500">Add, suspend, or remove accounts; assign roles</p>
+                                <p class="text-sm text-gray-500">Add, activate, deactivate, or remove accounts; assign roles</p>
                             </div>
                             <button class="icon-btn" @onclick="async () => { showAdminUsers = true; await LoadAdminDataAsync(); }">
                                 <i class="bi bi-people" aria-hidden="true"></i>
@@ -2159,6 +2159,10 @@
                             <div class="flex gap-2">
                                 <button class="icon-btn" title="Activate" @onclick="async () => { var r = await UserService.ActivateAsync(u.Id); NotificationService.Info(r.Message); await LoadAdminDataAsync(); }">
                                     <i class="bi bi-check2-circle"></i>
+                                </button>
+                                <!-- NEW: Deactivate button -->
+                                <button class="icon-btn" title="Deactivate" @onclick="async () => { var r = await UserService.DeactivateAsync(u.Id); NotificationService.Warning(r.Message); await LoadAdminDataAsync(); }">
+                                    <i class="bi bi-slash-circle"></i>
                                 </button>
                                 <button class="icon-btn" title="Delete" @onclick="async () => { var r = await UserService.DeleteAsync(u.Id); NotificationService.Warning(r.Message); await LoadAdminDataAsync(); }">
                                     <i class="bi bi-trash"></i>
