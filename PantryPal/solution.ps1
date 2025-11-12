@@ -5,6 +5,7 @@
 # Parameters
 $projectRoot    = $PSScriptRoot
 $outputFile     = 'solution.txt'
+$homeOutputFile = 'Home.txt'
 $maxTokensTotal = 100000
 $bufferSize     = 100
 $totalTokens    = 0
@@ -20,8 +21,9 @@ $allowedExtensions = @(
     '.css', '.js', '.md', '.yml', '.yaml'
 )
 
-# Remove output file if exists
-if (Test-Path $outputFile) { Remove-Item $outputFile -Force }
+# Remove output files if they exist
+if (Test-Path $outputFile)     { Remove-Item $outputFile -Force }
+if (Test-Path $homeOutputFile) { Remove-Item $homeOutputFile -Force }
 
 Write-Host "Starting file scan..." -ForegroundColor Cyan
 
@@ -55,7 +57,11 @@ function Process-File {
         $script:totalTokens += $tokenCount
 
         if ($outputLines.Count -ge $bufferSize) {
-            $outputLines | Out-File -FilePath $outputFile -Append -Encoding UTF8
+            if ($filePath -like "*Home.razor") {
+                $outputLines | Out-File -FilePath $homeOutputFile -Append -Encoding UTF8
+            } else {
+                $outputLines | Out-File -FilePath $outputFile -Append -Encoding UTF8
+            }
             $outputLines.Clear()
         }
     }
@@ -63,7 +69,11 @@ function Process-File {
     $reader.Close()
 
     if ($outputLines.Count -gt 0) {
-        $outputLines | Out-File -FilePath $outputFile -Append -Encoding UTF8
+        if ($filePath -like "*Home.razor") {
+            $outputLines | Out-File -FilePath $homeOutputFile -Append -Encoding UTF8
+        } else {
+            $outputLines | Out-File -FilePath $outputFile -Append -Encoding UTF8
+        }
     }
 }
 
@@ -115,6 +125,7 @@ foreach ($file in $allFiles) {
 Write-Host "`n========== Final Diagnostics ==========" -ForegroundColor Cyan
 Write-Host "Total Tokens Used: $totalTokens"
 Write-Host "Output saved to: $outputFile"
+Write-Host "Home.razor output saved to: $homeOutputFile"
 
 if ($totalTokens -gt $maxTokensTotal) {
     Write-Host "`nWARNING: Token limit of $maxTokensTotal exceeded during processing." -ForegroundColor Red

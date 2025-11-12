@@ -183,6 +183,9 @@
             await JS.InvokeVoidAsync("ppNotify", n.Message, n.Level.ToString(), n.DurationMs);
         };
 
+        // React to auth changes (e.g., update profile UI)
+        AuthStateSubscribe();
+
         await LoadSettingsAsync();
         pantryItems = await PantryService.GetAllAsync();
         shoppingItems = await ShoppingService.GetAllAsync();
@@ -191,6 +194,12 @@
         recipes = await RecipeService.GetAllAsync();
         recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
         selectedRecipeCategory = selectedRecipeCategory is null ? "All" : selectedRecipeCategory;
+    }
+
+    private void AuthStateSubscribe()
+    {
+        // Defensive: some IAuthService implementations may not expose events; we rely on manual StateHasChanged after login/logout
+        // This method is kept for potential future wiring.
     }
 
     private async Task RefreshAllAsync()
@@ -779,12 +788,50 @@
     private List<Role> adminRoles = new();
     private Role newRole = new Role { Name = "" };
 
+    // Map: UserId -> Roles
+    private Dictionary<int, List<Role>> userRolesMap = new();
+
     private async Task LoadAdminDataAsync()
     {
         var ures = await UserService.GetAllAsync();
         if (ures.IsSuccessful && ures.Value is not null) adminUsers = ures.Value;
+
         var rres = await RoleService.GetAllAsync();
         if (rres.IsSuccessful && rres.Value is not null) adminRoles = rres.Value;
+
+        // Load roles for each user
+        userRolesMap.Clear();
+        foreach (var u in adminUsers)
+        {
+            var rolesRes = await UserService.GetRolesForUserAsync(u.Id);
+            userRolesMap[u.Id] = rolesRes.Value ?? new List<Role>();
+        }
+        StateHasChanged();
+    }
+
+    private bool IsUserInRole(User u, Role r)
+    {
+        if (!userRolesMap.TryGetValue(u.Id, out var roles)) return false;
+        return roles.Any(x => x.Id == r.Id);
+    }
+
+    private async Task ToggleUserRoleAsync(User u, Role r, ChangeEventArgs e)
+    {
+        var assign = e?.Value is bool b && b;
+        if (assign)
+        {
+            var res = await UserService.AssignRoleAsync(u.Id, r.Id);
+            NotificationService.Info(res.Message);
+        }
+        else
+        {
+            var res = await UserService.RemoveRoleAsync(u.Id, r.Id);
+            NotificationService.Warning(res.Message);
+        }
+        // Refresh this user's roles
+        var rolesRes = await UserService.GetRolesForUserAsync(u.Id);
+        userRolesMap[u.Id] = rolesRes.Value ?? new List<Role>();
+        StateHasChanged();
     }
 }
 
@@ -808,13 +855,28 @@
             <h1 class="text-xl font-bold">PantryPal</h1>
         </div>
 
-        <!-- Login -->
+        <!-- Login or account shortcut -->
         <div class="space-y-3 mb-6 w-full">
-            <button class="secondary-btn w-full flex items-center justify-start space-x-3"
-                    @onclick="() => showLogin = true" aria-label="Open login" type="button">
-                <i class="bi bi-person" aria-hidden="true"></i>
-                <span>Login</span>
-            </button>
+            @if (!Auth.IsAuthenticated)
+            {
+                <button class="secondary-btn w-full flex items-center justify-start space-x-3"
+                        @onclick="() => showLogin = true" aria-label="Open login" type="button">
+                    <i class="bi bi-person" aria-hidden="true"></i>
+                    <span>Login</span>
+                </button>
+            }
+            else
+            {
+                <div class="surface p-3 rounded-lg flex items-center justify-between">
+                    <div>
+                        <p class="font-medium">@Auth.CurrentUser?.UserName</p>
+                        <p class="text-xs text-gray-500">@Auth.CurrentUser?.Email</p>
+                    </div>
+                    <button class="link-btn" @onclick="PerformSignOutAsync" aria-label="Sign out">
+                        <i class="bi bi-box-arrow-right"></i><span>Sign out</span>
+                    </button>
+                </div>
+            }
         </div>
 
         <!-- Main Nav -->
@@ -858,8 +920,18 @@
                     <i class="bi bi-person profile-icon"></i>
                 </div>
                 <div>
-                    <p class="font-medium">John Doe</p>
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Family Plan</p>
+                    @if (Auth.IsAuthenticated && Auth.CurrentUser is not null)
+                    {
+                        <p class="font-medium">@Auth.CurrentUser.UserName</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">
+                            @string.Join(", ", Auth.CurrentRoles.Select(r => r.Name))
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="font-medium">Guest</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Not signed in</p>
+                    }
                 </div>
             </div>
         </div>
@@ -873,7 +945,7 @@
         <button class="mobile-nav-btn flex flex-col items-center text-gray-500"
                 @onclick="() => showLogin = true" aria-label="Open login" type="button">
             <i class="bi bi-person text-xl" aria-hidden="true"></i>
-            <span class="text-xs mt-1">Login</span>
+            <span class="text-xs mt-1">@((Auth.IsAuthenticated && Auth.CurrentUser is not null) ? "Account" : "Login")</span>
         </button>
 
         <!-- Change anchors to buttons to avoid anchor styles leaking into desktop sidebar -->
@@ -1820,21 +1892,30 @@
                 <div class="space-y-4">
                     <div class="flex justify-between items-center">
                         <div>
-                            <p class="font-medium">John Doe</p>
-                            <p class="text-sm text-gray-500">john@example.com</p>
+                            <p class="font-medium">@((Auth.IsAuthenticated && Auth.CurrentUser is not null) ? Auth.CurrentUser.UserName : "Guest")</p>
+                            <p class="text-sm text-gray-500">@((Auth.IsAuthenticated && Auth.CurrentUser is not null && !string.IsNullOrWhiteSpace(Auth.CurrentUser.Email)) ? Auth.CurrentUser.Email : "Not signed in")</p>
                         </div>
-                        <button class="icon-btn" aria-label="Edit account" data-action="toast" data-text="Edit account (mock)">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                        </button>
+                        @if (!Auth.IsAuthenticated)
+                        {
+                            <button class="icon-btn" aria-label="Open login" @onclick="() => showLogin = true">
+                                <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="icon-btn" aria-label="Sign out" @onclick="PerformSignOutAsync">
+                                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                            </button>
+                        }
                     </div>
 
                     <div class="flex justify-between items-center">
                         <div>
-                            <p class="font-medium">Family Plan</p>
-                            <p class="text-sm text-gray-500">4 members</p>
+                            <p class="font-medium">Roles</p>
+                            <p class="text-sm text-gray-500">@((Auth.IsAuthenticated && Auth.CurrentRoles.Any()) ? string.Join(", ", Auth.CurrentRoles.Select(r => r.Name)) : "None")</p>
                         </div>
-                        <button class="icon-btn" aria-label="Manage plan" data-action="toast" data-text="Manage plan (mock)">
-                            <i class="bi bi-gear-fill" aria-hidden="true"></i>
+                        <button class="icon-btn" aria-label="Manage roles" @onclick="() => showAdminRoles = true">
+                            <i class="bi bi-shield-lock" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -1928,9 +2009,9 @@
                         <div class="flex justify-between items-center">
                             <div>
                                 <p class="font-medium">Manage Users</p>
-                                <p class="text-sm text-gray-500">Add, suspend, or remove accounts</p>
+                                <p class="text-sm text-gray-500">Add, suspend, or remove accounts; assign roles</p>
                             </div>
-                            <button class="icon-btn" @onclick="() => showAdminUsers = true">
+                            <button class="icon-btn" @onclick="async () => { showAdminUsers = true; await LoadAdminDataAsync(); }">
                                 <i class="bi bi-people" aria-hidden="true"></i>
                             </button>
                         </div>
@@ -1939,7 +2020,7 @@
                                 <p class="font-medium">Manage Roles</p>
                                 <p class="text-sm text-gray-500">Create, activate, or deactivate roles</p>
                             </div>
-                            <button class="icon-btn" @onclick="() => showAdminRoles = true">
+                            <button class="icon-btn" @onclick="async () => { showAdminRoles = true; await LoadAdminDataAsync(); }">
                                 <i class="bi bi-shield-lock" aria-hidden="true"></i>
                             </button>
                         </div>
@@ -2049,22 +2130,56 @@
             </button>
         </div>
         <div class="modal-body">
-            <button class="secondary-btn mb-3" @onclick="LoadAdminDataAsync">Refresh</button>
-            <div class="space-y-3">
+            <div class="flex justify-between items-center mb-3">
+                <button class="secondary-btn" @onclick="LoadAdminDataAsync">
+                    <i class="bi bi-arrow-clockwise"></i><span>Refresh</span>
+                </button>
+                <span class="text-xs text-gray-500">Assign or remove roles using the checkboxes</span>
+            </div>
+            <div class="space-y-4">
                 @foreach (var u in adminUsers)
                 {
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <p class="font-medium">@u.UserName</p>
-                            <p class="text-sm text-gray-500">@u.Email</p>
+                    <div class="surface rounded-lg p-3">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-medium">@u.UserName</p>
+                                <p class="text-sm text-gray-500">@u.Email</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="icon-btn" title="Activate" @onclick="async () => { var r = await UserService.ActivateAsync(u.Id); NotificationService.Info(r.Message); await LoadAdminDataAsync(); }">
+                                    <i class="bi bi-check2-circle"></i>
+                                </button>
+                                <button class="icon-btn" title="Delete" @onclick="async () => { var r = await UserService.DeleteAsync(u.Id); NotificationService.Warning(r.Message); await LoadAdminDataAsync(); }">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
                         </div>
-                        <div class="flex gap-2">
-                            <button class="icon-btn" title="Activate" @onclick="async () => { var r = await UserService.ActivateAsync(u.Id); NotificationService.Info(r.Message); await LoadAdminDataAsync(); }">
-                                <i class="bi bi-check2-circle"></i>
-                            </button>
-                            <button class="icon-btn" title="Delete" @onclick="async () => { var r = await UserService.DeleteAsync(u.Id); NotificationService.Warning(r.Message); await LoadAdminDataAsync(); }">
-                                <i class="bi bi-trash"></i>
-                            </button>
+                        <div class="mt-3">
+                            <p class="text-xs text-gray-500 mb-2">Roles</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                @foreach (var r in adminRoles)
+                                {
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox"
+                                               id="user-@u.Id-role-@r.Id"
+                                               checked="@IsUserInRole(u, r)"
+                                               @onchange="(e) => ToggleUserRoleAsync(u, r, e)" />
+                                        <label for="user-@u.Id-role-@r.Id">@r.Name (@(r.IsActive ? "Active" : "Inactive"))</label>
+                                    </div>
+                                }
+                            </div>
+                            @if (userRolesMap.TryGetValue(u.Id, out var rolesForUser) && rolesForUser.Any())
+                            {
+                                <div class="mt-2">
+                                    <span class="text-xs text-gray-500">Assigned:</span>
+                                    <div class="mt-1">
+                                        @foreach (var rr in rolesForUser)
+                                        {
+                                            <span class="tag">@rr.Name</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
                         </div>
                     </div>
                 }
@@ -2083,7 +2198,9 @@
             </button>
         </div>
         <div class="modal-body">
-            <button class="secondary-btn mb-3" @onclick="LoadAdminDataAsync">Refresh</button>
+            <button class="secondary-btn mb-3" @onclick="LoadAdminDataAsync">
+                <i class="bi bi-arrow-clockwise"></i><span>Refresh</span>
+            </button>
 
             <div class="form-field">
                 <label class="label" for="new-role-name">New role name</label>
