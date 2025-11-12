@@ -186,6 +186,8 @@
         // React to auth changes (e.g., update profile UI)
         AuthStateSubscribe();
 
+        StateHasChanged();
+
         await LoadSettingsAsync();
         pantryItems = await PantryService.GetAllAsync();
         shoppingItems = await ShoppingService.GetAllAsync();
