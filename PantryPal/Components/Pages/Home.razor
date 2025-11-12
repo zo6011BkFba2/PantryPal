@@ -11,6 +11,11 @@
 @inject PantryPal.Services.Abstractions.IRecipeService RecipeService
 @inject PantryPal.Services.Abstractions.INotificationService NotificationService
 
+@* RBAC + Accounts *@
+@inject PantryPal.Services.Abstractions.IUserService UserService
+@inject PantryPal.Services.Abstractions.IAuthService Auth
+@inject PantryPal.Services.Abstractions.IRoleService RoleService
+
 @code {
     // ===== Connection test (Settings section)
     private string message = "";
@@ -720,6 +725,67 @@
         recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
         NotificationService.Warning("Recipe deleted.");
     }
+
+    // ===== Accounts: login/register/sign-out state + actions
+    private string loginEmail = "";
+    private string loginUser = "";
+    private string loginPassword = "";
+    private string registerEmail = "";
+    private string registerUser = "";
+    private string registerPassword = "";
+
+    private bool showLogin = false;
+    private bool showRegister = false;
+
+    private async Task PerformLoginAsync()
+    {
+        var res = await UserService.AuthenticateAsync(loginUser.Trim(), loginPassword);
+        if (!res.IsSuccessful || res.Value is null)
+        {
+            NotificationService.Error(res.Message);
+            return;
+        }
+        var rolesRes = await UserService.GetRolesForUserAsync(res.Value.Id);
+        await Auth.SetAuthenticatedAsync(res.Value, rolesRes.Value ?? new());
+        NotificationService.Success("Logged in.");
+        showLogin = false;
+        StateHasChanged();
+    }
+
+    private async Task PerformRegisterAsync()
+    {
+        var res = await UserService.RegisterAsync(registerUser.Trim(), registerEmail.Trim(), registerPassword);
+        if (!res.IsSuccessful || res.Value is null)
+        {
+            NotificationService.Error(res.Message);
+            return;
+        }
+        NotificationService.Success("Registered. You can now log in.");
+        showRegister = false;
+    }
+
+    private async Task PerformSignOutAsync()
+    {
+        await Auth.SignOutAsync();
+        NotificationService.Info("Signed out.");
+        StateHasChanged();
+    }
+
+    // ===== Admin modals state/data
+    private bool showAdminUsers = false;
+    private bool showAdminRoles = false;
+
+    private List<User> adminUsers = new();
+    private List<Role> adminRoles = new();
+    private Role newRole = new Role { Name = "" };
+
+    private async Task LoadAdminDataAsync()
+    {
+        var ures = await UserService.GetAllAsync();
+        if (ures.IsSuccessful && ures.Value is not null) adminUsers = ures.Value;
+        var rres = await RoleService.GetAllAsync();
+        if (rres.IsSuccessful && rres.Value is not null) adminRoles = rres.Value;
+    }
 }
 
 <!-- Skip links for accessibility -->
@@ -745,7 +811,7 @@
         <!-- Login -->
         <div class="space-y-3 mb-6 w-full">
             <button class="secondary-btn w-full flex items-center justify-start space-x-3"
-                    data-action="open-modal" data-target="#login-modal" aria-label="Open login" type="button">
+                    @onclick="() => showLogin = true" aria-label="Open login" type="button">
                 <i class="bi bi-person" aria-hidden="true"></i>
                 <span>Login</span>
             </button>
@@ -805,7 +871,7 @@
      role="navigation" aria-label="Mobile sections">
     <div class="flex justify-evenly py-4">
         <button class="mobile-nav-btn flex flex-col items-center text-gray-500"
-                data-action="open-modal" data-target="#login-modal" aria-label="Open login" type="button">
+                @onclick="() => showLogin = true" aria-label="Open login" type="button">
             <i class="bi bi-person text-xl" aria-hidden="true"></i>
             <span class="text-xs mt-1">Login</span>
         </button>
@@ -948,9 +1014,13 @@
                             <button class="icon-btn" aria-label="Edit @item.Name" @onclick="@(() => OpenEdit(item))">
                                 <i class="bi bi-pencil-square" aria-hidden="true"></i>
                             </button>
-                            <button class="icon-btn" aria-label="Remove @item.Name" @onclick="@(() => RemoveItemAsync(item.Id))">
-                                <i class="bi bi-trash" aria-hidden="true"></i>
-                            </button>
+
+                            @if (Auth.IsAuthenticated && Auth.IsInRole("Admin"))
+                            {
+                                <button class="icon-btn" aria-label="Remove @item.Name" @onclick="@(() => RemoveItemAsync(item.Id))">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            }
                         </div>
                     </div>
                 </div>
@@ -1715,9 +1785,12 @@
                             Low stock threshold: @(item.LowStockThreshold?.ToString() ?? defaultLowStock.ToString())
                         </div>
                         <div class="flex gap-2 mt-3">
-                            <button class="icon-btn" aria-label="Remove @item.Name" @onclick="@(() => RemoveItemAsync(item.Id))">
-                                <i class="bi bi-trash" aria-hidden="true"></i>
-                            </button>
+                            @if (Auth.IsAuthenticated && Auth.IsInRole("Admin"))
+                            {
+                                <button class="icon-btn" aria-label="Remove @item.Name" @onclick="@(() => RemoveItemAsync(item.Id))">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            }
                         </div>
                     </div>
                 </div>
@@ -1845,19 +1918,37 @@
                 </div>
             </div>
 
+            <!-- Admin Settings (RBAC gated) -->
             <div class="surface p-5 rounded-xl shadow-sm">
                 <h3 class="font-medium mb-4">Admin Settings</h3>
-                <div class="space-y-4">
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <p class="font-medium">Manage Users</p>
-                            <p class="text-sm text-gray-500">Add, suspend, or remove accounts</p>
+
+                @if (Auth.IsAuthenticated && Auth.IsInRole("Admin"))
+                {
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-medium">Manage Users</p>
+                                <p class="text-sm text-gray-500">Add, suspend, or remove accounts</p>
+                            </div>
+                            <button class="icon-btn" @onclick="() => showAdminUsers = true">
+                                <i class="bi bi-people" aria-hidden="true"></i>
+                            </button>
                         </div>
-                        <button class="icon-btn" aria-label="Manage users" data-action="toast" data-text="Manage users (mock)">
-                            <i class="bi bi-people" aria-hidden="true"></i>
-                        </button>
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-medium">Manage Roles</p>
+                                <p class="text-sm text-gray-500">Create, activate, or deactivate roles</p>
+                            </div>
+                            <button class="icon-btn" @onclick="() => showAdminRoles = true">
+                                <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
-                </div>
+                }
+                else
+                {
+                    <p class="text-sm text-gray-500">Admin features require an Admin role.</p>
+                }
             </div>
 
             <div class="surface p-5 rounded-xl shadow-sm">
@@ -1872,7 +1963,7 @@
                 </div>
             </div>
 
-            <button class="danger-outline-btn w-full" data-action="toast" data-text="Signed out (mock)">
+            <button class="danger-outline-btn w-full" @onclick="PerformSignOutAsync">
                 Sign Out
             </button>
         </div>
@@ -1884,31 +1975,141 @@
     <i class="bi bi-plus-lg text-xl" aria-hidden="true"></i>
 </button>
 
-<!-- Login Modal (mock) -->
-<div id="login-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="login-title">
-    <div class="modal-card" role="document">
+<!-- Login Modal (real) -->
+<div id="login-modal" class="modal-backdrop @(showLogin ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="modal-card @(showLogin ? "anim-in" : "")" role="document">
         <div class="modal-header">
             <h3 id="login-title" class="text-lg font-bold">Login</h3>
-            <button class="icon-btn" aria-label="Close login modal" data-action="close-modal" data-target="#login-modal">
+            <button class="icon-btn" aria-label="Close login modal" @onclick="() => showLogin = false">
                 <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
             </button>
         </div>
         <div class="modal-body">
             <div class="form-field">
-                <label class="label" for="login-email">Email</label>
-                <input id="login-email" type="email" class="input" placeholder="john@example.com">
+                <label class="label" for="login-user">Username</label>
+                <input id="login-user" type="text" class="input" @bind="loginUser" placeholder="e.g., jdoe">
             </div>
             <div class="form-field">
                 <label class="label" for="login-password">Password</label>
-                <input id="login-password" type="password" class="input" placeholder="••••••••">
+                <input id="login-password" type="password" class="input" @bind="loginPassword" placeholder="••••••••">
             </div>
             <div class="flex justify-between items-center">
-                <button class="link-btn" data-action="toast" data-text="Forgot password (mock)">
-                    <i class="bi bi-question-circle" aria-hidden="true"></i><span>Forgot password?</span>
+                <button class="link-btn" @onclick="() => { showLogin = false; showRegister = true; }">
+                    <i class="bi bi-person-plus" aria-hidden="true"></i><span>Create account</span>
                 </button>
-                <button class="primary-btn" data-action="toast" data-text="Logged in (mock)">
+                <button class="primary-btn" @onclick="PerformLoginAsync">
                     <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span>
                 </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Register Modal (real) -->
+<div id="register-modal" class="modal-backdrop @(showRegister ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="register-title">
+    <div class="modal-card @(showRegister ? "anim-in" : "")" role="document">
+        <div class="modal-header">
+            <h3 id="register-title" class="text-lg font-bold">Create account</h3>
+            <button class="icon-btn" aria-label="Close register modal" @onclick="() => showRegister = false">
+                <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="form-field">
+                <label class="label" for="reg-user">Username</label>
+                <input id="reg-user" type="text" class="input" @bind="registerUser" placeholder="e.g., jdoe">
+            </div>
+            <div class="form-field">
+                <label class="label" for="reg-email">Email</label>
+                <input id="reg-email" type="email" class="input" @bind="registerEmail" placeholder="john@example.com">
+            </div>
+            <div class="form-field">
+                <label class="label" for="reg-password">Password</label>
+                <input id="reg-password" type="password" class="input" @bind="registerPassword" placeholder="••••••••">
+            </div>
+            <div class="flex justify-end items-center">
+                <button class="secondary-btn" @onclick="() => showRegister = false">
+                    <i class="bi bi-x-circle" aria-hidden="true"></i><span>Cancel</span>
+                </button>
+                <button class="primary-btn" @onclick="PerformRegisterAsync">
+                    <i class="bi bi-save" aria-hidden="true"></i><span>Register</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Admin Users Modal -->
+<div class="modal-backdrop @(showAdminUsers ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="admin-users-title">
+    <div class="modal-card @(showAdminUsers ? "anim-in" : "")" role="document">
+        <div class="modal-header">
+            <h3 id="admin-users-title" class="text-lg font-bold">Manage Users</h3>
+            <button class="icon-btn" @onclick="() => showAdminUsers = false">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <button class="secondary-btn mb-3" @onclick="LoadAdminDataAsync">Refresh</button>
+            <div class="space-y-3">
+                @foreach (var u in adminUsers)
+                {
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-medium">@u.UserName</p>
+                            <p class="text-sm text-gray-500">@u.Email</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="icon-btn" title="Activate" @onclick="async () => { var r = await UserService.ActivateAsync(u.Id); NotificationService.Info(r.Message); await LoadAdminDataAsync(); }">
+                                <i class="bi bi-check2-circle"></i>
+                            </button>
+                            <button class="icon-btn" title="Delete" @onclick="async () => { var r = await UserService.DeleteAsync(u.Id); NotificationService.Warning(r.Message); await LoadAdminDataAsync(); }">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Admin Roles Modal -->
+<div class="modal-backdrop @(showAdminRoles ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="admin-roles-title">
+    <div class="modal-card @(showAdminRoles ? "anim-in" : "")" role="document">
+        <div class="modal-header">
+            <h3 id="admin-roles-title" class="text-lg font-bold">Manage Roles</h3>
+            <button class="icon-btn" @onclick="() => showAdminRoles = false">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <button class="secondary-btn mb-3" @onclick="LoadAdminDataAsync">Refresh</button>
+
+            <div class="form-field">
+                <label class="label" for="new-role-name">New role name</label>
+                <input id="new-role-name" type="text" class="input" @bind="newRole.Name" placeholder="e.g., Manager">
+                <div class="mt-2">
+                    <button class="primary-btn" @onclick="async () => { var r = await RoleService.InsertAsync(newRole); NotificationService.Success(r.Message); newRole = new Role(); await LoadAdminDataAsync(); }">
+                        <i class="bi bi-save"></i><span>Create role</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-3 mt-4">
+                @foreach (var r in adminRoles)
+                {
+                    <div class="flex justify-between items-center">
+                        <p class="font-medium">@r.Name (@(r.IsActive ? "Active" : "Inactive"))</p>
+                        <div class="flex gap-2">
+                            <button class="icon-btn" title="Activate" @onclick="async () => { var res = await RoleService.ActivateAsync(r.Id); NotificationService.Info(res.Message); await LoadAdminDataAsync(); }">
+                                <i class="bi bi-toggle-on"></i>
+                            </button>
+                            <button class="icon-btn" title="Deactivate" @onclick="async () => { var res = await RoleService.DeleteAsync(r.Id); NotificationService.Warning(res.Message); await LoadAdminDataAsync(); }">
+                                <i class="bi bi-toggle-off"></i>
+                            </button>
+                        </div>
+                    </div>
+                }
             </div>
         </div>
     </div>

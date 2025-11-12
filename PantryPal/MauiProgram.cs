@@ -37,6 +37,9 @@ namespace PantryPal
             builder.Services.AddSingleton<ISettingsService, SettingsService>();
             builder.Services.AddSingleton<IRecipeService, RecipeService>(); // recipes
             builder.Services.AddSingleton<INotificationService, NotificationService>(); // NEW: in-app notifications
+            builder.Services.AddSingleton<IUserService, UserService>();
+            builder.Services.AddSingleton<IRoleService, RoleService>();
+            builder.Services.AddSingleton<IAuthService, AuthService>();
 
             return builder.Build();
         }
