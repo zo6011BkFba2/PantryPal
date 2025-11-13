@@ -19,7 +19,12 @@ namespace PantryPal.Services.Abstractions
         // Household + role helpers
         Task<string?> GetUserRoleInHouseholdAsync(int userId, int householdId);
         Task<bool> IsUserHeadAsync(int userId, int householdId);     // Head/Owner
-        Task<bool> IsUserMemberAsync(int userId, int householdId);   // NEW: membership check
+        Task<bool> IsUserMemberAsync(int userId, int householdId);   // membership check
         Task<bool> DeleteByHeadAsync(int userId, int householdId);   // only head can delete
+
+        // NEW: join-by-code feature
+        Task<string?> GenerateJoinCodeAsync(int headUserId, int householdId);
+        Task<string?> GetJoinCodeAsync(int householdId);
+        Task<bool> JoinByCodeAsync(int userId, string code);         // assigns HouseholdUser global role
     }
 }

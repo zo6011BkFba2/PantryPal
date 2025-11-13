@@ -40,6 +40,11 @@
     // Map: HouseholdId -> Role ("Owner"/"Head"/"Member")
     private Dictionary<int, string> householdRoles = new();
 
+    // NEW: join-code feature state
+    private string joinCodeInput = "";
+    private string? currentJoinCode = null;
+    private bool generatingJoinCode = false;
+
     private async Task LoadHouseholdsAsync()
     {
         householdRoles.Clear();
@@ -64,11 +69,15 @@
                 var role = await HouseholdService.GetUserRoleInHouseholdAsync(Auth.CurrentUser.Id, h.Id);
                 householdRoles[h.Id] = string.IsNullOrWhiteSpace(role) ? "Member" : role!;
             }
+
+            // Hydrate currentJoinCode when a household is selected
+            currentJoinCode = selectedHouseholdId > 0 ? await HouseholdService.GetJoinCodeAsync(selectedHouseholdId) : null;
         }
         else
         {
             myHouseholds = new();
             selectedHouseholdId = 0;
+            currentJoinCode = null;
         }
     }
 
@@ -82,6 +91,9 @@
             currentSettings.SelectedHouseholdId = selectedHouseholdId;
             await SettingsService.SaveAsync(currentSettings);
         }
+
+        // Refresh join code snapshot for the selected household
+        currentJoinCode = selectedHouseholdId > 0 ? await HouseholdService.GetJoinCodeAsync(selectedHouseholdId) : null;
 
         StateHasChanged();
         NotificationService.Info($"Selected household updated.");
@@ -156,6 +168,86 @@
         if (!Auth.IsAuthenticated || Auth.CurrentUser is null) return false;
         if (householdId <= 0) return false;
         return await HouseholdService.IsUserMemberAsync(Auth.CurrentUser.Id, householdId);
+    }
+
+    // NEW: generate a unique join code (head-only)
+    private async Task GenerateJoinCodeForSelectedAsync()
+    {
+        if (!Auth.IsAuthenticated || Auth.CurrentUser is null)
+        {
+            NotificationService.Error("Login required.");
+            return;
+        }
+        if (selectedHouseholdId <= 0)
+        {
+            NotificationService.Error("Select a household first.");
+            return;
+        }
+
+        generatingJoinCode = true;
+        try
+        {
+            // Service enforces head-only
+            var code = await HouseholdService.GenerateJoinCodeAsync(Auth.CurrentUser.Id, selectedHouseholdId);
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                NotificationService.Error("Only the Household Head can generate a join code.");
+                return;
+            }
+
+            currentJoinCode = code;
+            NotificationService.Success("Join code generated.");
+        }
+        finally
+        {
+            generatingJoinCode = false;
+        }
+    }
+
+    // NEW: join a household using a code
+    private async Task JoinHouseholdByCodeAsync()
+    {
+        if (!Auth.IsAuthenticated || Auth.CurrentUser is null)
+        {
+            NotificationService.Error("Login required.");
+            return;
+        }
+
+        var code = (joinCodeInput ?? "").Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            NotificationService.Error("Enter a valid join code.");
+            return;
+        }
+
+        var ok = await HouseholdService.JoinByCodeAsync(Auth.CurrentUser.Id, code);
+        if (!ok)
+        {
+            NotificationService.Error("Invalid or inactive join code.");
+            return;
+        }
+
+        // Refresh memberships
+        await LoadHouseholdsAsync();
+
+        // Attempt to auto-select the household we just joined
+        var allActive = await HouseholdService.GetAllAsync();
+        var joined = allActive.FirstOrDefault(h => (h.JoinCode ?? "").ToUpperInvariant() == code);
+        if (joined is not null)
+        {
+            await SetHouseholdAsync(joined.Id);
+        }
+
+        // Persist selection
+        if (currentSettings is not null)
+        {
+            currentSettings.SelectedHouseholdId = selectedHouseholdId;
+            await SettingsService.SaveAsync(currentSettings);
+        }
+
+        joinCodeInput = "";
+        NotificationService.Success("Joined household.");
+        await RefreshAllAsync();
     }
 
     // ===== Pantry data + state
@@ -1002,6 +1094,7 @@
         selectedHouseholdId = 0;
         myHouseholds.Clear();
         householdRoles.Clear();
+        currentJoinCode = null;
 
         // Persist cleared selection
         if (currentSettings is not null)
@@ -2178,6 +2271,39 @@
                             </div>
                         </div>
 
+                        <div class="form-field">
+                            <label class="label" for="join-code-input">Join a household</label>
+                            <div class="flex gap-2">
+                                <input id="join-code-input" type="text" class="input" placeholder="Enter code (e.g., 8 chars)"
+                                       @bind="joinCodeInput" />
+                                <button class="secondary-btn" @onclick="JoinHouseholdByCodeAsync" disabled="@((string.IsNullOrWhiteSpace(joinCodeInput)) ? true : (bool?)null)">
+                                    <i class="bi bi-box-arrow-in-left" aria-hidden="true"></i><span>Join</span>
+                                </button>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">Ask the household head for the code and enter it here.</p>
+                        </div>
+
+                        @if (selectedHouseholdId > 0)
+                        {
+                            var roleForSelected = householdRoles.TryGetValue(selectedHouseholdId, out var rname) ? rname : "Member";
+                            var isHead = string.Equals(roleForSelected, "Owner", StringComparison.OrdinalIgnoreCase) || string.Equals(roleForSelected, "Head", StringComparison.OrdinalIgnoreCase);
+
+                            <div class="form-field">
+                                <label class="label">Join code (selected household)</label>
+                                <div class="flex items-center gap-2">
+                                    <span class="tag">@(!string.IsNullOrWhiteSpace(currentJoinCode) ? currentJoinCode : "None")</span>
+                                    <button class="secondary-btn"
+                                            @onclick="GenerateJoinCodeForSelectedAsync"
+                                            disabled="@((!isHead || generatingJoinCode) ? true : (bool?)null)">
+                                        <i class="bi bi-key" aria-hidden="true"></i><span>@(generatingJoinCode ? "Generating..." : "Generate")</span>
+                                    </button>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">
+                                    Only the Household Head can generate a unique code to share with others.
+                                </p>
+                            </div>
+                        }
+
                         <div>
                             <p class="font-medium mb-2">Your households</p>
                             @if (myHouseholds.Any())
@@ -2195,6 +2321,11 @@
                                                 @h.Name
                                             </button>
                                             <span class="tag">@((isHead) ? "Head" : "User")</span>
+
+                                            @if (isHead && active)
+                                            {
+                                                <span class="tag">@(!string.IsNullOrWhiteSpace(currentJoinCode) ? $"Code: {currentJoinCode}" : "No code")</span>
+                                            }
 
                                             @if (isHead)
                                             {

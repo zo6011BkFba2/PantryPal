@@ -1,6 +1,8 @@
 ﻿using PantryPal.Models;
 using PantryPal.Services.Abstractions;
 using SQLite;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace PantryPal.Services
 {
@@ -29,6 +31,37 @@ namespace PantryPal.Services
             _db.CreateTableAsync<ShoppingItem>().Wait();    // cascade deletes by household
             _db.CreateTableAsync<Role>().Wait();
             _db.CreateTableAsync<UserRoleLink>().Wait();
+
+            // Lightweight migrations for new columns on Households
+            _ = EnsureColumnAsync("Households", "JoinCode", "TEXT");
+            _ = EnsureColumnAsync("Households", "JoinCodeCreatedUtc", "TEXT");
+        }
+
+        private async Task EnsureColumnAsync(string table, string column, string type)
+        {
+            try
+            {
+                var info = await _db.QueryAsync<TableInfo>($"PRAGMA table_info({table})");
+                var hasColumn = info.Any(c => string.Equals(c.name, column, StringComparison.OrdinalIgnoreCase));
+                if (!hasColumn)
+                {
+                    await _db.ExecuteAsync($"ALTER TABLE {table} ADD COLUMN {column} {type}");
+                }
+            }
+            catch
+            {
+                // best-effort; ignore if platform doesn't support pragma/alter
+            }
+        }
+
+        private sealed class TableInfo
+        {
+            public int cid { get; set; }
+            public string name { get; set; } = "";
+            public string type { get; set; } = "";
+            public int notnull { get; set; }
+            public string? dflt_value { get; set; }
+            public int pk { get; set; }
         }
 
         public Task<List<Household>> GetAllAsync() =>
@@ -45,7 +78,7 @@ namespace PantryPal.Services
             name = (name ?? "").Trim();
             if (string.IsNullOrWhiteSpace(name)) return 0;
 
-            var h = new Household { Name = name, IsActive = true };
+            var h = new Household { Name = name, IsActive = true, JoinCode = null, JoinCodeCreatedUtc = null };
             await _db.InsertAsync(h);
             return h.Id;
         }
@@ -209,6 +242,84 @@ namespace PantryPal.Services
             foreach (var s in shoppingScoped) await _db.DeleteAsync(s);
 
             return true;
+        }
+
+        // NEW: join-code generation (head-only)
+        public async Task<string?> GenerateJoinCodeAsync(int headUserId, int householdId)
+        {
+            // Authorization: must be head
+            if (!await IsUserHeadAsync(headUserId, householdId)) return null;
+
+            var hh = await _db.FindAsync<Household>(householdId);
+            if (hh is null || !hh.IsActive) return null;
+
+            // Generate unique code and persist
+            var code = await GenerateUniqueCodeAsync();
+            hh.JoinCode = code;
+            hh.JoinCodeCreatedUtc = DateTime.UtcNow.ToString("o");
+            await _db.UpdateAsync(hh);
+            return code;
+        }
+
+        public async Task<string?> GetJoinCodeAsync(int householdId)
+        {
+            var hh = await _db.FindAsync<Household>(householdId);
+            if (hh is null || !hh.IsActive) return null;
+            return string.IsNullOrWhiteSpace(hh.JoinCode) ? null : hh.JoinCode;
+        }
+
+        public async Task<bool> JoinByCodeAsync(int userId, string code)
+        {
+            code = (code ?? "").Trim().ToUpperInvariant();
+            if (string.IsNullOrWhiteSpace(code)) return false;
+
+            var hh = await _db.Table<Household>()
+                .Where(h => h.IsActive && h.JoinCode != null && h.JoinCode.ToUpper() == code)
+                .FirstOrDefaultAsync();
+
+            if (hh is null) return false;
+
+            // If already a member, succeed fast
+            var existingLink = await _db.Table<UserHouseholdLink>()
+                .Where(x => x.UserId == userId && x.HouseholdId == hh.Id)
+                .FirstOrDefaultAsync();
+
+            if (existingLink is not null) return true;
+
+            // Add as Member and assign global HouseholdUser role
+            var added = await AddUserToHouseholdAsync(userId, hh.Id, RoleMember);
+            return added;
+        }
+
+        private async Task<string> GenerateUniqueCodeAsync(int length = 8)
+        {
+            // Ensure global uniqueness among active households
+            var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // avoid ambiguous chars
+            string MakeCode()
+            {
+                var bytes = RandomNumberGenerator.GetBytes(length);
+                var sb = new StringBuilder(length);
+                foreach (var b in bytes)
+                {
+                    sb.Append(chars[b % chars.Length]);
+                }
+                return sb.ToString();
+            }
+
+            var allCodes = (await _db.Table<Household>()
+                .Where(h => h.IsActive && h.JoinCode != null)
+                .ToListAsync())
+                .Select(h => (h.JoinCode ?? "").ToUpperInvariant())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            string code = MakeCode();
+            int attempt = 0;
+            while (allCodes.Contains(code) && attempt < 20)
+            {
+                code = MakeCode();
+                attempt++;
+            }
+            return code;
         }
 
         private async Task<Role?> EnsureGlobalRoleAsync(string name)
