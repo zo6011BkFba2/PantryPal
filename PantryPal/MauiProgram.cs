@@ -11,7 +11,6 @@ namespace PantryPal
         {
             var builder = MauiApp.CreateBuilder();
 
-            // Load appsettings.json from packaged assets (cross‑platform)
             using var stream = FileSystem.OpenAppPackageFileAsync("appsettings.json")
                                          .GetAwaiter().GetResult();
             builder.Configuration.AddJsonStream(stream);
@@ -35,11 +34,14 @@ namespace PantryPal
             builder.Services.AddSingleton<IPantryService, PantryService>();
             builder.Services.AddSingleton<IShoppingService, ShoppingService>();
             builder.Services.AddSingleton<ISettingsService, SettingsService>();
-            builder.Services.AddSingleton<IRecipeService, RecipeService>(); // recipes
-            builder.Services.AddSingleton<INotificationService, NotificationService>(); // NEW: in-app notifications
+            builder.Services.AddSingleton<IRecipeService, RecipeService>();
+            builder.Services.AddSingleton<INotificationService, NotificationService>();
             builder.Services.AddSingleton<IUserService, UserService>();
             builder.Services.AddSingleton<IRoleService, RoleService>();
             builder.Services.AddSingleton<IAuthService, AuthService>();
+
+            // NEW: households
+            builder.Services.AddSingleton<IHouseholdService, HouseholdService>();
 
             return builder.Build();
         }

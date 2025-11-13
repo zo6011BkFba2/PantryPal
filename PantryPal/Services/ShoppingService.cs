@@ -60,6 +60,7 @@ namespace PantryPal.Services
             foreach (var p in lowStock)
             {
                 var exists = existing.Any(s =>
+                    s.HouseholdId == p.HouseholdId &&
                     string.Equals((s.Name ?? "").Trim(), (p.Name ?? "").Trim(), StringComparison.OrdinalIgnoreCase) &&
                     string.Equals((s.Unit ?? ""), (p.Unit ?? ""), StringComparison.OrdinalIgnoreCase) &&
                     string.Equals((s.Category ?? ""), (p.Category ?? ""), StringComparison.OrdinalIgnoreCase) &&
@@ -69,6 +70,7 @@ namespace PantryPal.Services
 
                 var toAdd = new ShoppingItem
                 {
+                    HouseholdId = p.HouseholdId,
                     Name = p.Name,
                     Category = p.Category,
                     Quantity = Math.Max(1, p.Quantity),
@@ -91,6 +93,7 @@ namespace PantryPal.Services
             foreach (var p in expiring)
             {
                 var exists = existing.Any(s =>
+                    s.HouseholdId == p.HouseholdId &&
                     string.Equals((s.Name ?? "").Trim(), (p.Name ?? "").Trim(), StringComparison.OrdinalIgnoreCase) &&
                     string.Equals((s.Unit ?? ""), (p.Unit ?? ""), StringComparison.OrdinalIgnoreCase) &&
                     string.Equals((s.Category ?? ""), (p.Category ?? ""), StringComparison.OrdinalIgnoreCase) &&
@@ -100,6 +103,7 @@ namespace PantryPal.Services
 
                 var toAdd = new ShoppingItem
                 {
+                    HouseholdId = p.HouseholdId,
                     Name = p.Name,
                     Category = p.Category,
                     Quantity = Math.Max(1, p.Quantity),
@@ -122,6 +126,7 @@ namespace PantryPal.Services
             foreach (var p in expired)
             {
                 var exists = existing.Any(s =>
+                    s.HouseholdId == p.HouseholdId &&
                     string.Equals((s.Name ?? "").Trim(), (p.Name ?? "").Trim(), StringComparison.OrdinalIgnoreCase) &&
                     string.Equals((s.Unit ?? ""), (p.Unit ?? ""), StringComparison.OrdinalIgnoreCase) &&
                     string.Equals((s.Category ?? ""), (p.Category ?? ""), StringComparison.OrdinalIgnoreCase) &&
@@ -131,6 +136,7 @@ namespace PantryPal.Services
 
                 var toAdd = new ShoppingItem
                 {
+                    HouseholdId = p.HouseholdId,
                     Name = p.Name,
                     Category = p.Category,
                     Quantity = Math.Max(1, p.Quantity),
@@ -153,6 +159,7 @@ namespace PantryPal.Services
             foreach (var p in all)
             {
                 var exists = existing.Any(s =>
+                    s.HouseholdId == p.HouseholdId &&
                     string.Equals((s.Name ?? "").Trim(), (p.Name ?? "").Trim(), StringComparison.OrdinalIgnoreCase) &&
                     string.Equals((s.Unit ?? ""), (p.Unit ?? ""), StringComparison.OrdinalIgnoreCase) &&
                     string.Equals((s.Category ?? ""), (p.Category ?? ""), StringComparison.OrdinalIgnoreCase) &&
@@ -162,6 +169,7 @@ namespace PantryPal.Services
 
                 var toAdd = new ShoppingItem
                 {
+                    HouseholdId = p.HouseholdId,
                     Name = p.Name,
                     Category = p.Category,
                     Quantity = Math.Max(1, p.Quantity),
@@ -191,7 +199,6 @@ namespace PantryPal.Services
 
                 foreach (var line in lines)
                 {
-                    // Try to parse "Ingredient — qty unit" or "Ingredient - qty unit"
                     var parts = line.Split(new[] { "—", "-" }, 2, StringSplitOptions.TrimEntries);
                     var name = parts.Length >= 1 ? parts[0].Trim() : line;
                     var qty = 1.0;
@@ -199,7 +206,6 @@ namespace PantryPal.Services
 
                     if (parts.Length == 2)
                     {
-                        // naive parse: first token number, second token unit
                         var tokens = parts[1].Split(' ', StringSplitOptions.RemoveEmptyEntries);
                         if (tokens.Length >= 1 && double.TryParse(tokens[0], out var parsed))
                             qty = Math.Max(1, parsed);
@@ -219,6 +225,9 @@ namespace PantryPal.Services
 
                     var toAdd = new ShoppingItem
                     {
+                        // HouseholdId will be assigned by the caller context when adding to pantry; for shopping items,
+                        // we cannot infer household from recipe, so default to 0 (caller should update if needed).
+                        HouseholdId = 0,
                         Name = name,
                         Category = (r.Category ?? "").Trim(),
                         Quantity = qty,
@@ -234,9 +243,6 @@ namespace PantryPal.Services
             return created;
         }
 
-        /// <summary>
-        /// Add checked shopping items into pantry, but keep them in the shopping list.
-        /// </summary>
         public async Task<int> AddCheckedItemsToPantryAsync()
         {
             var checkedItems = await _db.Table<ShoppingItem>().Where(s => s.IsChecked).ToListAsync();
@@ -246,6 +252,7 @@ namespace PantryPal.Services
             {
                 var pantryItem = new PantryItem
                 {
+                    HouseholdId = s.HouseholdId,
                     Name = s.Name,
                     Category = s.Category,
                     Quantity = s.Quantity,
@@ -258,7 +265,6 @@ namespace PantryPal.Services
 
                 await _pantry.AddAsync(pantryItem);
 
-                // Leave item checked and present in shopping list
                 s.IsChecked = true;
                 await _db.UpdateAsync(s);
 

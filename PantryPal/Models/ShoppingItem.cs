@@ -8,6 +8,9 @@ namespace PantryPal.Models
         [PrimaryKey, AutoIncrement]
         public int Id { get; set; }
 
+        // NEW: Household scope
+        public int HouseholdId { get; set; } = 0;
+
         [MaxLength(100), NotNull]
         public string Name { get; set; } = "";
 

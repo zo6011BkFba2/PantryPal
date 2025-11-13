@@ -18,6 +18,9 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 @inject PantryPal.Services.Abstractions.IAuthService Auth
 @inject PantryPal.Services.Abstractions.IRoleService RoleService
 
+@* NEW: Households *@
+@inject PantryPal.Services.Abstractions.IHouseholdService HouseholdService
+
 @code {
     // ===== Connection test (Settings section)
     private string message = "";
@@ -31,6 +34,50 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
         NotificationService.Info("Connection test finished.");
     }
 
+    // ===== Households state
+    private List<Household> myHouseholds = new();
+    private int selectedHouseholdId = 0;
+    private string newHouseholdName = "";
+
+    private async Task LoadHouseholdsAsync()
+    {
+        if (Auth.IsAuthenticated && Auth.CurrentUser is not null)
+        {
+            myHouseholds = await HouseholdService.GetHouseholdsForUserAsync(Auth.CurrentUser.Id);
+            if (selectedHouseholdId == 0)
+                selectedHouseholdId = myHouseholds.FirstOrDefault()?.Id ?? 0;
+        }
+        else
+        {
+            myHouseholds = new();
+            selectedHouseholdId = 0;
+        }
+    }
+
+    private void SetHousehold(int id)
+    {
+        selectedHouseholdId = id;
+        StateHasChanged();
+    }
+
+    private async Task CreateHouseholdAsync()
+    {
+        var id = await HouseholdService.CreateAsync(newHouseholdName.Trim());
+        if (id > 0 && Auth.IsAuthenticated && Auth.CurrentUser is not null)
+        {
+            await HouseholdService.AddUserToHouseholdAsync(Auth.CurrentUser.Id, id, "Owner");
+            NotificationService.Success("Household created.");
+            newHouseholdName = "";
+            await LoadHouseholdsAsync();
+            selectedHouseholdId = id;
+            await RefreshAllAsync();
+        }
+        else
+        {
+            NotificationService.Error("Could not create household.");
+        }
+    }
+
     // ===== Pantry data + state
     private List<PantryItem> pantryItems = new();
 
@@ -39,6 +86,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
     private IEnumerable<string> DistinctCategories =>
         new[] { "All" }.Concat(
             pantryItems
+                .Where(i => selectedHouseholdId == 0 || i.HouseholdId == selectedHouseholdId)
                 .Select(i => (i.Category ?? "").Trim())
                 .Where(c => !string.IsNullOrWhiteSpace(c))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -54,6 +102,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
     private PantryItem addModel = new PantryItem
     {
+        HouseholdId = 0,
         Name = "",
         Category = "",
         Quantity = 0,
@@ -129,6 +178,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
     private ShoppingItem shopAddModel = new ShoppingItem
     {
+        HouseholdId = 0,
         Name = "",
         Category = "",
         Quantity = 1,
@@ -164,9 +214,10 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
         return "expiry-fresh";
     }
 
-    // Pantry filter+sort
+    // Pantry filter+sort (household-aware)
     private IEnumerable<PantryItem> FilteredSortedPantryItems =>
         pantryItems
+            .Where(i => selectedHouseholdId == 0 || i.HouseholdId == selectedHouseholdId)
             .Where(i => selectedCategory == "All" ||
                         string.Equals((i.Category ?? "").Trim(), selectedCategory, StringComparison.OrdinalIgnoreCase))
             .Where(i => string.IsNullOrWhiteSpace(searchTerm) ||
@@ -191,6 +242,8 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
         StateHasChanged();
 
         await LoadSettingsAsync();
+        await LoadHouseholdsAsync();
+
         pantryItems = await PantryService.GetAllAsync();
         shoppingItems = await ShoppingService.GetAllAsync();
 
@@ -208,6 +261,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
     private async Task RefreshAllAsync()
     {
+        await LoadHouseholdsAsync();
         pantryItems = await PantryService.GetAllAsync();
         shoppingItems = await ShoppingService.GetAllAsync();
         recipes = await RecipeService.GetAllAsync();
@@ -218,6 +272,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
     // ===== Pantry CRUD (strict validation)
     private bool IsAddValid =>
+        selectedHouseholdId > 0 &&
         !string.IsNullOrWhiteSpace(addModel.Name) &&
         !string.IsNullOrWhiteSpace(addModel.Category) &&
         addModel.Quantity > 0 &&
@@ -230,6 +285,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
         var newItem = new PantryItem
         {
+            HouseholdId = selectedHouseholdId,
             Name = addModel.Name.Trim(),
             Category = addModel.Category.Trim(),
             Quantity = addModel.Quantity,
@@ -245,7 +301,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
         pantryItems = await PantryService.GetAllAsync();
 
-        addModel = new PantryItem { Name = "", Category = "", Quantity = 0, Unit = "", ExpirationDate = null, ImageBlob = null, ImageMime = null, LowStockThreshold = null, Nutrition = "" };
+        addModel = new PantryItem { HouseholdId = selectedHouseholdId, Name = "", Category = "", Quantity = 0, Unit = "", ExpirationDate = null, ImageBlob = null, ImageMime = null, LowStockThreshold = null, Nutrition = "" };
         addImageDataUrl = null;
         showAddItemModal = false;
 
@@ -258,6 +314,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
         editModel = new PantryItem
         {
             Id = item.Id,
+            HouseholdId = item.HouseholdId,
             Name = item.Name,
             Category = item.Category,
             Quantity = item.Quantity,
@@ -274,6 +331,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
     private bool IsEditValid =>
         editItemId > 0 &&
+        editModel.HouseholdId == selectedHouseholdId &&
         !string.IsNullOrWhiteSpace(editModel.Name) &&
         !string.IsNullOrWhiteSpace(editModel.Category) &&
         editModel.Quantity > 0 &&
@@ -356,17 +414,21 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
     // ===== Shopping list logic =====
     private IEnumerable<ShoppingItem> ShoppingItemsSorted =>
-        shoppingItems.OrderBy(s => s.IsChecked ? 1 : 0)
-                     .ThenBy(s => string.IsNullOrWhiteSpace(s.Category) ? "Uncategorized" : s.Category!.Trim())
-                     .ThenBy(s => (s.Name ?? "").Trim());
+        shoppingItems
+            .Where(s => selectedHouseholdId == 0 || s.HouseholdId == selectedHouseholdId)
+            .OrderBy(s => s.IsChecked ? 1 : 0)
+            .ThenBy(s => string.IsNullOrWhiteSpace(s.Category) ? "Uncategorized" : s.Category!.Trim())
+            .ThenBy(s => (s.Name ?? "").Trim());
 
     private bool IsShopAddValid =>
+        selectedHouseholdId > 0 &&
         !string.IsNullOrWhiteSpace(shopAddModel.Name) &&
         shopAddModel.Quantity > 0 &&
         !string.IsNullOrWhiteSpace(shopAddModel.Unit);
 
     private bool IsShopEditValid =>
         editShoppingId > 0 &&
+        shopEditModel.HouseholdId == selectedHouseholdId &&
         !string.IsNullOrWhiteSpace(shopEditModel.Name) &&
         shopEditModel.Quantity > 0 &&
         !string.IsNullOrWhiteSpace(shopEditModel.Unit);
@@ -375,6 +437,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
     {
         shopAddModel = new ShoppingItem
         {
+            HouseholdId = selectedHouseholdId,
             Name = "",
             Category = "",
             Quantity = 1,
@@ -391,6 +454,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
         var item = new ShoppingItem
         {
+            HouseholdId = selectedHouseholdId,
             Name = shopAddModel.Name.Trim(),
             Category = (shopAddModel.Category ?? "").Trim(),
             Quantity = shopAddModel.Quantity,
@@ -411,6 +475,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
         shopEditModel = new ShoppingItem
         {
             Id = s.Id,
+            HouseholdId = s.HouseholdId,
             Name = s.Name,
             Category = s.Category,
             Quantity = s.Quantity,
@@ -454,7 +519,8 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
     private async Task GenerateSmartListFromLowStockAsync()
     {
-        var created = await ShoppingService.GenerateFromLowStockAsync(pantryItems);
+        var created = await ShoppingService.GenerateFromLowStockAsync(
+            pantryItems.Where(p => selectedHouseholdId == 0 || p.HouseholdId == selectedHouseholdId));
         shoppingItems = await ShoppingService.GetAllAsync();
         NotificationService.Info($"{created} item(s) added from low stock.");
     }
@@ -498,30 +564,32 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
     private async Task SmartAddConfirmAsync()
     {
+        var householdPantry = pantryItems.Where(p => selectedHouseholdId == 0 || p.HouseholdId == selectedHouseholdId);
+
         // If All Pantry selected, do only that
         if (smartAllPantry)
         {
-            var createdAll = await ShoppingService.AddAllPantryAsync(pantryItems);
+            var createdAll = await ShoppingService.AddAllPantryAsync(householdPantry);
             NotificationService.Info($"{createdAll} item(s) added from all pantry.");
         }
         else
         {
             if (smartLowStock)
             {
-                var c = await ShoppingService.GenerateFromLowStockAsync(pantryItems);
+                var c = await ShoppingService.GenerateFromLowStockAsync(householdPantry);
                 NotificationService.Info($"{c} item(s) from low stock.");
             }
 
             if (smartExpiring)
             {
-                var expiring = pantryItems.Where(p => IsExpiringSoon(p.ExpirationDate) && !IsExpired(p.ExpirationDate)).ToList();
+                var expiring = householdPantry.Where(p => IsExpiringSoon(p.ExpirationDate) && !IsExpired(p.ExpirationDate)).ToList();
                 var c = await ShoppingService.GenerateFromExpiringAsync(expiring);
                 NotificationService.Info($"{c} item(s) from expiring.");
             }
 
             if (smartExpired)
             {
-                var expired = pantryItems.Where(p => IsExpired(p.ExpirationDate)).ToList();
+                var expired = householdPantry.Where(p => IsExpired(p.ExpirationDate)).ToList();
                 var c = await ShoppingService.GenerateFromExpiredAsync(expired);
                 NotificationService.Info($"{c} item(s) from expired.");
             }
@@ -549,6 +617,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
     private IEnumerable<string> DistinctShopCategories =>
         new[] { "All" }.Concat(
             shoppingItems
+                .Where(s => selectedHouseholdId == 0 || s.HouseholdId == selectedHouseholdId)
                 .Select(s => (s.Category ?? "").Trim())
                 .Where(c => !string.IsNullOrWhiteSpace(c))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -557,6 +626,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
     private IEnumerable<ShoppingItem> FilteredSortedShoppingItems =>
         shoppingItems
+            .Where(s => selectedHouseholdId == 0 || s.HouseholdId == selectedHouseholdId)
             .Where(s => selectedShopCategory == "All" ||
                         string.Equals((s.Category ?? "").Trim(), selectedShopCategory, StringComparison.OrdinalIgnoreCase))
             .Where(s => string.IsNullOrWhiteSpace(shopSearchTerm) ||
@@ -762,6 +832,8 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
         await Auth.SetAuthenticatedAsync(res.Value, rolesRes.Value ?? new());
         NotificationService.Success("Logged in.");
         showLogin = false;
+        await LoadHouseholdsAsync();
+        await RefreshAllAsync();
         StateHasChanged();
     }
 
@@ -780,6 +852,8 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
     private async Task PerformSignOutAsync()
     {
         await Auth.SignOutAsync();
+        selectedHouseholdId = 0;
+        myHouseholds.Clear();
         NotificationService.Info("Signed out.");
         StateHasChanged();
     }
@@ -852,6 +926,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
 <!-- Skip links for accessibility -->
 <nav class="skip-links" aria-label="Skip links">
+    <a href="#households" class="skip-link">Skip to households</a>
     <a href="#pantry" class="skip-link">Skip to pantry</a>
     <a href="#shopping" class="skip-link">Skip to shopping list</a>
     <a href="#recipes" class="skip-link">Skip to recipes</a>
@@ -870,7 +945,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
             <h1 class="text-xl font-bold">PantryPal</h1>
         </div>
 
-        <!-- Login or account shortcut -->
+        <!-- Account summary -->
         <div class="space-y-3 mb-6 w-full">
             @if (!Auth.IsAuthenticated)
             {
@@ -893,6 +968,45 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
                 </div>
             }
         </div>
+
+        <!-- Households selector -->
+        <section id="households" class="space-y-3 mb-6">
+            <h3 class="font-medium">Households</h3>
+            @if (Auth.IsAuthenticated && myHouseholds.Any())
+            {
+                <div class="space-y-2">
+                    @foreach (var h in myHouseholds)
+                    {
+                        var active = h.Id == selectedHouseholdId;
+                        <button class="chip @(active ? "chip-active" : "")" @onclick="@(() => SetHousehold(h.Id))">
+                            @h.Name
+                        </button>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-sm text-gray-500">No households yet.</p>
+            }
+
+            @if (Auth.IsAuthenticated)
+            {
+                <div class="form-field">
+                    <label class="label" for="new-household">Create household</label>
+                    <div class="flex gap-2">
+                        <input id="new-household" type="text" class="input" placeholder="e.g., Garrett Family"
+                               @bind="newHouseholdName" />
+                        <button class="primary-btn" @onclick="CreateHouseholdAsync" disabled="@((string.IsNullOrWhiteSpace(newHouseholdName)) ? true : (bool?)null)">
+                            <i class="bi bi-people"></i><span>Create</span>
+                        </button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <p class="text-xs text-gray-500">Login to create or select a household.</p>
+            }
+        </section>
 
         <!-- Main Nav -->
         <nav class="flex flex-col items-start w-full space-y-2" role="navigation" aria-label="Desktop sections">
@@ -1002,7 +1116,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
     <!-- Pantry Module -->
     <section id="pantry" class="p-6 sm:p-6 lg:p-8">
         <div class="flex justify-between items-center mb-6">
-            <h2 class="text-2xl font-bold">My Pantry</h2>
+            <h2 class="text-2xl font-bold">My Pantry @(selectedHouseholdId > 0 ? $"— {myHouseholds.FirstOrDefault(h => h.Id == selectedHouseholdId)?.Name}" : "")</h2>
             <div class="flex space-x-2 items-center" role="group" aria-label="Pantry actions">
                 <div class="searchbar w-56">
                     <i class="bi bi-search" aria-hidden="true"></i>
@@ -1013,30 +1127,37 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
                            aria-label="Search pantry items by name or category">
                 </div>
                 <button class="p-2 rounded-full bg-indigo-600 text-white" aria-label="Add item"
-                        @onclick="() => showAddItemModal = true">
+                        @onclick="() => showAddItemModal = true" disabled="@((selectedHouseholdId == 0) ? true : (bool?)null)">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
+
+        @if (selectedHouseholdId == 0)
+        {
+            <div class="surface p-4 rounded-xl shadow-sm mb-6">
+                <p class="text-sm text-amber-800">Select or create a household to start managing pantry items.</p>
+            </div>
+        }
 
         <!-- Consolidated Insights -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" aria-label="Pantry insights">
             <div class="surface p-4 rounded-xl shadow-sm">
                 <p class="text-sm text-gray-500">Expiring soon</p>
                 <p class="text-2xl font-bold">
-                    @pantryItems.Count(i => IsExpiringSoon(i.ExpirationDate))
+                    @pantryItems.Where(i => selectedHouseholdId == 0 || i.HouseholdId == selectedHouseholdId).Count(i => IsExpiringSoon(i.ExpirationDate))
                 </p>
             </div>
             <div class="surface p-4 rounded-xl shadow-sm">
                 <p class="text-sm text-gray-500">Expired</p>
                 <p class="text-2xl font-bold">
-                    @pantryItems.Count(i => IsExpired(i.ExpirationDate))
+                    @pantryItems.Where(i => selectedHouseholdId == 0 || i.HouseholdId == selectedHouseholdId).Count(i => IsExpired(i.ExpirationDate))
                 </p>
             </div>
             <div class="surface p-4 rounded-xl shadow-sm">
                 <p class="text-sm text-gray-500">Low stock</p>
                 <p class="text-2xl font-bold">
-                    @pantryItems.Count(i => i.Quantity > 0 && i.Quantity <= (i.LowStockThreshold ?? defaultLowStock))
+                    @pantryItems.Where(i => selectedHouseholdId == 0 || i.HouseholdId == selectedHouseholdId).Count(i => i.Quantity > 0 && i.Quantity <= (i.LowStockThreshold ?? defaultLowStock))
                 </p>
             </div>
         </div>
@@ -1098,7 +1219,8 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
                             Low stock threshold: @(item.LowStockThreshold?.ToString() ?? defaultLowStock.ToString())
                         </div>
                         <div class="flex gap-2 mt-3">
-                            <button class="icon-btn" aria-label="Edit @item.Name" @onclick="@(() => OpenEdit(item))">
+                            <button class="icon-btn" aria-label="Edit @item.Name" @onclick="@(() => OpenEdit(item))"
+                                    disabled="@((selectedHouseholdId == 0 || item.HouseholdId != selectedHouseholdId) ? true : (bool?)null)">
                                 <i class="bi bi-pencil-square" aria-hidden="true"></i>
                             </button>
 
@@ -1126,6 +1248,11 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
             </div>
 
             <div class="modal-body">
+                @if (selectedHouseholdId == 0)
+                {
+                    <div class="text-amber-800 mb-3 text-sm">Select a household first.</div>
+                }
+
                 <div class="flex justify-center">
                     <div class="photo-btn" aria-label="Item photo preview">
                         @if (!string.IsNullOrEmpty(addImageDataUrl))
@@ -1187,7 +1314,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
                 <div class="pt-2 text-sm" aria-live="polite">
                     @if (!IsAddValid)
                     {
-                        <div class="text-red-800">Please fill name, category, quantity (>0), unit, and expiration date.</div>
+                        <div class="text-red-800">Please fill household, name, category, quantity (>0), unit, and expiration date.</div>
                     }
                 </div>
 
@@ -1286,7 +1413,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
                 <div class="pt-2 text-sm" aria-live="polite">
                     @if (!IsEditValid)
                     {
-                        <div class="text-red-800">Please fill name, category, quantity (>0), unit, and expiration date.</div>
+                        <div class="text-red-800">Please fill household, name, category, quantity (>0), unit, and expiration date.</div>
                     }
                 </div>
 
@@ -1307,7 +1434,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
     <!-- Shopping List (real) -->
     <section id="shopping" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
-            <h2 class="text-2xl font-bold">Shopping List</h2>
+            <h2 class="text-2xl font-bold">Shopping List @(selectedHouseholdId > 0 ? $"— {myHouseholds.FirstOrDefault(h => h.Id == selectedHouseholdId)?.Name}" : "")</h2>
             <div class="flex space-x-2 items-center" role="group" aria-label="Shopping actions">
                 <div class="searchbar w-56">
                     <i class="bi bi-search" aria-hidden="true"></i>
@@ -1320,7 +1447,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
                 <button class="shopping-btn p-2 rounded-full surface-weak"
                         aria-label="Add shopping item"
-                        @onclick="OpenAddShoppingAsync">
+                        @onclick="OpenAddShoppingAsync" disabled="@((selectedHouseholdId == 0) ? true : (bool?)null)">
                     <i class="bi bi-plus-lg text-xl shopping-icon" aria-hidden="true"></i>
                 </button>
 
@@ -1329,7 +1456,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
                     <button class="shopping-btn p-2 rounded-full surface-weak"
                             aria-expanded="@showSmartAddMenu"
                             aria-haspopup="true"
-                            @onclick="ToggleSmartAddMenu">
+                            @onclick="ToggleSmartAddMenu" disabled="@((selectedHouseholdId == 0) ? true : (bool?)null)">
                         <i class="bi bi-magic text-xl shopping-icon" aria-hidden="true"></i>
                     </button>
 
@@ -1409,7 +1536,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
         <div class="mb-4">
             <button class="primary-btn w-full" aria-label="Add checked items to pantry"
-                    @onclick="AddCheckedToPantryAsync">
+                    @onclick="AddCheckedToPantryAsync" disabled="@((selectedHouseholdId == 0) ? true : (bool?)null)">
                 <i class="bi bi-arrow-down-up"></i>
                 <span>Add Checked Items to Pantry</span>
             </button>
@@ -1508,7 +1635,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
                 <div class="pt-2 text-sm" aria-live="polite">
                     @if (!IsShopAddValid)
                     {
-                        <div class="text-red-800">Please fill name, quantity (>0), and unit.</div>
+                        <div class="text-red-800">Please fill household, name, quantity (>0), and unit.</div>
                     }
                 </div>
 
@@ -1573,7 +1700,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
                 <div class="pt-2 text-sm" aria-live="polite">
                     @if (!IsShopEditValid)
                     {
-                        <div class="text-red-800">Please fill name, quantity (>0), and unit.</div>
+                        <div class="text-red-800">Please fill household, name, quantity (>0), and unit.</div>
                     }
                 </div>
 
@@ -1838,14 +1965,14 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
     <!-- Expiring Soon -->
     <section id="expiring" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
-            <h2 class="text-2xl font-bold">Expiring Soon</h2>
+            <h2 class="text-2xl font-bold">Expiring Soon @(selectedHouseholdId > 0 ? $"— {myHouseholds.FirstOrDefault(h => h.Id == selectedHouseholdId)?.Name}" : "")</h2>
             <div class="text-sm text-gray-500">
-                @pantryItems.Count(i => IsExpiringSoon(i.ExpirationDate)) item(s) expiring soon
+                @pantryItems.Where(i => selectedHouseholdId == 0 || i.HouseholdId == selectedHouseholdId).Count(i => IsExpiringSoon(i.ExpirationDate)) item(s) expiring soon
             </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5" aria-live="polite">
-            @foreach (var item in pantryItems.Where(i => IsExpiringSoon(i.ExpirationDate) && !IsExpired(i.ExpirationDate)))
+            @foreach (var item in pantryItems.Where(i => (selectedHouseholdId == 0 || i.HouseholdId == selectedHouseholdId) && IsExpiringSoon(i.ExpirationDate) && !IsExpired(i.ExpirationDate)))
             {
                 var days = DaysUntil(item.ExpirationDate);
                 var imgUrl = GetItemImage(item);
@@ -1930,6 +2057,26 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
                             <p class="text-sm text-gray-500">@((Auth.IsAuthenticated && Auth.CurrentRoles.Any()) ? string.Join(", ", Auth.CurrentRoles.Select(r => r.Name)) : "None")</p>
                         </div>
                         <!-- Removed 'Manage roles' button from Account. Only available under Admin Settings. -->
+                    </div>
+
+                    <div class="mt-4">
+                        <p class="font-medium mb-2">Households</p>
+                        @if (Auth.IsAuthenticated && myHouseholds.Any())
+                        {
+                            <div class="flex flex-wrap gap-2">
+                                @foreach (var h in myHouseholds)
+                                {
+                                    var active = h.Id == selectedHouseholdId;
+                                    <button class="chip @(active ? "chip-active" : "")" @onclick="@(() => SetHousehold(h.Id))">
+                                        @h.Name
+                                    </button>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-sm text-gray-500">No households linked.</p>
+                        }
                     </div>
                 </div>
             </div>
@@ -2022,7 +2169,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
                         <div class="flex justify-between items-center">
                             <div>
                                 <p class="font-medium">Manage Users</p>
-                                <p class="text-sm text-gray-500">Add, suspend, or remove accounts; assign roles</p>
+                                <p class="text-sm text-gray-500">Add, activate, deactivate, or remove accounts; assign roles</p>
                             </div>
                             <button class="icon-btn" @onclick="async () => { showAdminUsers = true; await LoadAdminDataAsync(); }">
                                 <i class="bi bi-people" aria-hidden="true"></i>
@@ -2065,7 +2212,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 </main>
 
 <!-- Floating Action Button (Pantry quick-add) -->
-<button class="fab" aria-label="Add new item" @onclick="() => showAddItemModal = true">
+<button class="fab" aria-label="Add new item" @onclick="() => showAddItemModal = true" disabled="@((selectedHouseholdId == 0) ? true : (bool?)null)">
     <i class="bi bi-plus-lg text-xl" aria-hidden="true"></i>
 </button>
 
@@ -2162,6 +2309,10 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
                                 <button class="icon-btn" title="Activate" @onclick="async () => { var r = await UserService.ActivateAsync(u.Id); NotificationService.Info(r.Message); await LoadAdminDataAsync(); }">
                                     <i class="bi bi-check2-circle"></i>
                                 </button>
+                                <!-- NEW: Deactivate button -->
+                                <button class="icon-btn" title="Deactivate" @onclick="async () => { var r = await UserService.DeactivateAsync(u.Id); NotificationService.Warning(r.Message); await LoadAdminDataAsync(); }">
+                                    <i class="bi bi-slash-circle"></i>
+                                </button>
                                 <button class="icon-btn" title="Delete" @onclick="async () => { var r = await UserService.DeleteAsync(u.Id); NotificationService.Warning(r.Message); await LoadAdminDataAsync(); }">
                                     <i class="bi bi-trash"></i>
                                 </button>
@@ -2252,7 +2403,7 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 <div id="notification-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="notification-title">
     <div class="modal-card" role="document">
         <div class="modal-header">
-            <h3 id="notification-title" class="text-lg font-bold">Notification settings</h3>
+            <h3 id="notification-title" class="text-lg font bold">Notification settings</h3>
             <button class="icon-btn" aria-label="Close notification modal" data-action="close-modal" data-target="#notification-modal">
                 <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
             </button>
