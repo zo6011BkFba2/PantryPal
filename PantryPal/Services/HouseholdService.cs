@@ -88,13 +88,15 @@ namespace PantryPal.Services
             var hh = await _db.FindAsync<Household>(householdId);
             if (user is null || hh is null || !hh.IsActive) return false;
 
-            // Enforce single owner/head per household
+            // Enforce single owner/head per household (evaluate role in-memory)
             if (IsHeadRole(role))
             {
-                var existingHead = await _db.Table<UserHouseholdLink>()
-                    .Where(x => x.HouseholdId == householdId) // && IsHeadRole(x.Role)
-                    .FirstOrDefaultAsync();
-                if (existingHead is not null) return false; // already has a head/owner
+                var links = await _db.Table<UserHouseholdLink>()
+                    .Where(x => x.HouseholdId == householdId)
+                    .ToListAsync();
+
+                var hasHead = links.Any(x => IsHeadRole(x.Role));
+                if (hasHead) return false; // already has a head/owner
             }
 
             var exists = await _db.Table<UserHouseholdLink>()

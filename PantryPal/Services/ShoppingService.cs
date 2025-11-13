@@ -22,7 +22,7 @@ namespace PantryPal.Services
         public Task<List<ShoppingItem>> GetAllAsync() =>
             _db.Table<ShoppingItem>().OrderBy(s => s.Category).ThenBy(s => s.Name).ToListAsync();
 
-        public Task<ShoppingItem?> GetByIdAsync(int id) => _db.FindAsync<ShoppingItem>(id);
+        public async Task<ShoppingItem?> GetByIdAsync(int id) => await _db.FindAsync<ShoppingItem>(id);
 
         public Task AddAsync(ShoppingItem item) => _db.InsertAsync(item);
 

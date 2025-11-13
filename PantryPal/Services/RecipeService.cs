@@ -18,7 +18,7 @@ namespace PantryPal.Services
         public Task<List<Recipe>> GetAllAsync() =>
             _db.Table<Recipe>().OrderBy(r => r.Category).ThenBy(r => r.Name).ToListAsync();
 
-        public Task<Recipe?> GetByIdAsync(int id) => _db.FindAsync<Recipe>(id);
+        public async Task<Recipe?> GetByIdAsync(int id) => await _db.FindAsync<Recipe>(id);
 
         public Task AddAsync(Recipe recipe) => _db.InsertAsync(recipe);
 

@@ -17,7 +17,7 @@ namespace PantryPal.Services
 
         public Task<List<PantryItem>> GetAllAsync() => _db.Table<PantryItem>().ToListAsync();
 
-        public Task<PantryItem?> GetByIdAsync(int id) => _db.FindAsync<PantryItem>(id);
+        public async Task<PantryItem?> GetByIdAsync(int id) => await _db.FindAsync<PantryItem>(id);
 
         public Task AddAsync(PantryItem item) => _db.InsertAsync(item);
 
