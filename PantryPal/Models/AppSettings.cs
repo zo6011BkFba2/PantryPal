@@ -17,9 +17,12 @@ namespace PantryPal.Models
         // Default low stock threshold used when an item doesn't define its own
         public double DefaultLowStock { get; set; } = 1.0;
 
-        // NEW: notifications settings
+        // Notifications settings
         public bool EnableExpiringAlerts { get; set; } = true;
 
         public bool EnableLowStockAlerts { get; set; } = true;
+
+        // NEW: persist last selected household across sessions
+        public int SelectedHouseholdId { get; set; } = 0;
     }
 }

@@ -15,5 +15,11 @@ namespace PantryPal.Services.Abstractions
         Task<bool> AddUserToHouseholdAsync(int userId, int householdId, string role = "Member");
         Task<bool> RemoveUserFromHouseholdAsync(int userId, int householdId);
         Task<List<User>> GetMembersAsync(int householdId);
+
+        // Household + role helpers
+        Task<string?> GetUserRoleInHouseholdAsync(int userId, int householdId);
+        Task<bool> IsUserHeadAsync(int userId, int householdId);     // Head/Owner
+        Task<bool> IsUserMemberAsync(int userId, int householdId);   // NEW: membership check
+        Task<bool> DeleteByHeadAsync(int userId, int householdId);   // only head can delete
     }
 }

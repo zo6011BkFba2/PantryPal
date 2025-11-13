@@ -16,7 +16,7 @@
 @inject PantryPal.Services.Abstractions.IAuthService Auth
 @inject PantryPal.Services.Abstractions.IRoleService RoleService
 
-@* NEW: Households *@
+@* Households (moved to Settings UI; logic still used here) *@
 @inject PantryPal.Services.Abstractions.IHouseholdService HouseholdService
 
 @code {
@@ -37,13 +37,33 @@
     private int selectedHouseholdId = 0;
     private string newHouseholdName = "";
 
+    // Map: HouseholdId -> Role ("Owner"/"Head"/"Member")
+    private Dictionary<int, string> householdRoles = new();
+
     private async Task LoadHouseholdsAsync()
     {
+        householdRoles.Clear();
+
         if (Auth.IsAuthenticated && Auth.CurrentUser is not null)
         {
             myHouseholds = await HouseholdService.GetHouseholdsForUserAsync(Auth.CurrentUser.Id);
-            if (selectedHouseholdId == 0)
+
+            // Prefer persisted selection if available
+            if (currentSettings is not null && currentSettings.SelectedHouseholdId > 0)
+            {
+                var exists = myHouseholds.Any(h => h.Id == currentSettings.SelectedHouseholdId);
+                selectedHouseholdId = exists ? currentSettings.SelectedHouseholdId : (myHouseholds.FirstOrDefault()?.Id ?? 0);
+            }
+            else if (selectedHouseholdId == 0)
+            {
                 selectedHouseholdId = myHouseholds.FirstOrDefault()?.Id ?? 0;
+            }
+
+            foreach (var h in myHouseholds)
+            {
+                var role = await HouseholdService.GetUserRoleInHouseholdAsync(Auth.CurrentUser.Id, h.Id);
+                householdRoles[h.Id] = string.IsNullOrWhiteSpace(role) ? "Member" : role!;
+            }
         }
         else
         {
@@ -52,28 +72,90 @@
         }
     }
 
-    private void SetHousehold(int id)
+    private async Task SetHouseholdAsync(int id)
     {
         selectedHouseholdId = id;
+
+        // Persist last selection
+        if (currentSettings is not null)
+        {
+            currentSettings.SelectedHouseholdId = selectedHouseholdId;
+            await SettingsService.SaveAsync(currentSettings);
+        }
+
         StateHasChanged();
+        NotificationService.Info($"Selected household updated.");
     }
 
     private async Task CreateHouseholdAsync()
     {
-        var id = await HouseholdService.CreateAsync(newHouseholdName.Trim());
-        if (id > 0 && Auth.IsAuthenticated && Auth.CurrentUser is not null)
+        if (!Auth.IsAuthenticated || Auth.CurrentUser is null)
         {
-            await HouseholdService.AddUserToHouseholdAsync(Auth.CurrentUser.Id, id, "Owner");
+            NotificationService.Error("Login required.");
+            return;
+        }
+
+        var name = (newHouseholdName ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            NotificationService.Error("Household name is required.");
+            return;
+        }
+
+        var id = await HouseholdService.CreateAsync(name);
+        if (id > 0)
+        {
+            // Creator becomes Head/Owner
+            var added = await HouseholdService.AddUserToHouseholdAsync(Auth.CurrentUser.Id, id, "Owner");
+            if (!added)
+            {
+                NotificationService.Error("Failed to assign ownership to new household.");
+                return;
+            }
+
             NotificationService.Success("Household created.");
             newHouseholdName = "";
             await LoadHouseholdsAsync();
-            selectedHouseholdId = id;
+            await SetHouseholdAsync(id);
             await RefreshAllAsync();
         }
         else
         {
             NotificationService.Error("Could not create household.");
         }
+    }
+
+    private async Task DeleteHouseholdByHeadAsync(int householdId)
+    {
+        if (!Auth.IsAuthenticated || Auth.CurrentUser is null) return;
+
+        var ok = await HouseholdService.DeleteByHeadAsync(Auth.CurrentUser.Id, householdId);
+        if (ok)
+        {
+            NotificationService.Warning("Household deleted.");
+            if (selectedHouseholdId == householdId) selectedHouseholdId = 0;
+
+            // Persist clearing selection
+            if (currentSettings is not null)
+            {
+                currentSettings.SelectedHouseholdId = selectedHouseholdId;
+                await SettingsService.SaveAsync(currentSettings);
+            }
+
+            await LoadHouseholdsAsync();
+            await RefreshAllAsync();
+        }
+        else
+        {
+            NotificationService.Error("You must be the Household Head to delete this household.");
+        }
+    }
+
+    private async Task<bool> EnsureMembershipAsync(int householdId)
+    {
+        if (!Auth.IsAuthenticated || Auth.CurrentUser is null) return false;
+        if (householdId <= 0) return false;
+        return await HouseholdService.IsUserMemberAsync(Auth.CurrentUser.Id, householdId);
     }
 
     // ===== Pantry data + state
@@ -135,7 +217,11 @@
         defaultLowStock = currentSettings.DefaultLowStock;
         enableExpiringAlerts = currentSettings.EnableExpiringAlerts;
         enableLowStockAlerts = currentSettings.EnableLowStockAlerts;
-        await ApplyThemeAsync(); // Sync UI theme on load
+
+        // Restore last selected household
+        selectedHouseholdId = currentSettings.SelectedHouseholdId;
+
+        await ApplyThemeAsync();
     }
 
     private async Task SaveSettingsAsync()
@@ -147,13 +233,13 @@
         currentSettings.DefaultLowStock = defaultLowStock;
         currentSettings.EnableExpiringAlerts = enableExpiringAlerts;
         currentSettings.EnableLowStockAlerts = enableLowStockAlerts;
+        currentSettings.SelectedHouseholdId = selectedHouseholdId;
         await SettingsService.SaveAsync(currentSettings);
         NotificationService.Success("Settings saved.");
     }
 
     private async Task ApplyThemeAsync()
     {
-        // Persist theme choice to localStorage and apply to <html data-theme> immediately
         var choice = matchSystemTheme ? "system" : (darkMode ? "dark" : "light");
         var script = @"
             (function(choice){
@@ -221,20 +307,17 @@
             .Where(i => string.IsNullOrWhiteSpace(searchTerm) ||
                         (i.Name ?? "").IndexOf(searchTerm, StringComparison.OrdinalIgnoreCase) >= 0 ||
                         (i.Category ?? "").IndexOf(searchTerm, StringComparison.OrdinalIgnoreCase) >= 0)
-            // Expired first, then Category, then Name
             .OrderByDescending(i => IsExpired(i.ExpirationDate))
             .ThenBy(i => string.IsNullOrWhiteSpace(i.Category) ? "Uncategorized" : i.Category!.Trim())
             .ThenBy(i => (i.Name ?? "").Trim());
 
     protected override async Task OnInitializedAsync()
     {
-        // Subscribe to NotificationService to bridge to JS toast
         NotificationService.OnNotify += async n =>
         {
             await JS.InvokeVoidAsync("ppNotify", n.Message, n.Level.ToString(), n.DurationMs);
         };
 
-        // React to auth changes (e.g., update profile UI)
         AuthStateSubscribe();
 
         StateHasChanged();
@@ -245,7 +328,6 @@
         pantryItems = await PantryService.GetAllAsync();
         shoppingItems = await ShoppingService.GetAllAsync();
 
-        // Recipes
         recipes = await RecipeService.GetAllAsync();
         recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
         selectedRecipeCategory = selectedRecipeCategory is null ? "All" : selectedRecipeCategory;
@@ -253,8 +335,7 @@
 
     private void AuthStateSubscribe()
     {
-        // Defensive: some IAuthService implementations may not expose events; we rely on manual StateHasChanged after login/logout
-        // This method is kept for potential future wiring.
+        // Reserved for future auth event wiring
     }
 
     private async Task RefreshAllAsync()
@@ -268,7 +349,7 @@
         NotificationService.Info("Data refreshed.");
     }
 
-    // ===== Pantry CRUD (strict validation)
+    // ===== Pantry CRUD (strict validation + membership)
     private bool IsAddValid =>
         selectedHouseholdId > 0 &&
         !string.IsNullOrWhiteSpace(addModel.Name) &&
@@ -281,6 +362,12 @@
     {
         if (!IsAddValid) return;
 
+        if (!(await EnsureMembershipAsync(selectedHouseholdId)))
+        {
+            NotificationService.Error("You must be a member of the selected household to add items.");
+            return;
+        }
+
         var newItem = new PantryItem
         {
             HouseholdId = selectedHouseholdId,
@@ -292,7 +379,7 @@
             ImageBlob = addModel.ImageBlob,
             ImageMime = addModel.ImageMime,
             LowStockThreshold = addModel.LowStockThreshold,
-            Nutrition = (addModel.Nutrition ?? "").Trim() // NEW
+            Nutrition = (addModel.Nutrition ?? "").Trim()
         };
 
         await PantryService.AddAsync(newItem);
@@ -321,7 +408,7 @@
             ImageBlob = item.ImageBlob,
             ImageMime = item.ImageMime,
             LowStockThreshold = item.LowStockThreshold,
-            Nutrition = item.Nutrition // NEW
+            Nutrition = item.Nutrition
         };
         editImageDataUrl = BuildDataUrl(editModel.ImageBlob, editModel.ImageMime);
         showEditItemModal = true;
@@ -340,10 +427,16 @@
     {
         if (!IsEditValid) return;
 
+        if (!(await EnsureMembershipAsync(selectedHouseholdId)))
+        {
+            NotificationService.Error("You must be a member of the selected household to edit items.");
+            return;
+        }
+
         editModel.Name = editModel.Name.Trim();
         editModel.Category = editModel.Category.Trim();
         editModel.Unit = editModel.Unit.Trim();
-        editModel.Nutrition = (editModel.Nutrition ?? "").Trim(); // NEW
+        editModel.Nutrition = (editModel.Nutrition ?? "").Trim();
 
         await PantryService.UpdateAsync(editModel);
 
@@ -355,6 +448,16 @@
 
     private async Task RemoveItemAsync(int id)
     {
+        var item = pantryItems.FirstOrDefault(i => i.Id == id);
+        if (item is not null)
+        {
+            if (!(await EnsureMembershipAsync(item.HouseholdId)))
+            {
+                NotificationService.Error("You must be a member of the household to remove items.");
+                return;
+            }
+        }
+
         await PantryService.DeleteAsync(id);
         pantryItems = await PantryService.GetAllAsync();
         NotificationService.Warning("Item removed from pantry.");
@@ -368,7 +471,6 @@
     // ===== Image helpers =====
     private string? GetItemImage(PantryItem item)
     {
-        // Return a data URL if image exists; otherwise return null so UI can omit the image area
         var url = BuildDataUrl(item.ImageBlob, item.ImageMime);
         return string.IsNullOrWhiteSpace(url) ? null : url;
     }
@@ -433,6 +535,12 @@
 
     private async Task OpenAddShoppingAsync()
     {
+        if (!(await EnsureMembershipAsync(selectedHouseholdId)))
+        {
+            NotificationService.Error("You must be a member of the selected household to add shopping items.");
+            return;
+        }
+
         shopAddModel = new ShoppingItem
         {
             HouseholdId = selectedHouseholdId,
@@ -449,6 +557,12 @@
     private async Task SaveShoppingAddAsync()
     {
         if (!IsShopAddValid) return;
+
+        if (!(await EnsureMembershipAsync(selectedHouseholdId)))
+        {
+            NotificationService.Error("You must be a member of the selected household to add shopping items.");
+            return;
+        }
 
         var item = new ShoppingItem
         {
@@ -488,6 +602,12 @@
     {
         if (!IsShopEditValid) return;
 
+        if (!(await EnsureMembershipAsync(selectedHouseholdId)))
+        {
+            NotificationService.Error("You must be a member of the selected household to edit shopping items.");
+            return;
+        }
+
         shopEditModel.Name = shopEditModel.Name.Trim();
         shopEditModel.Category = (shopEditModel.Category ?? "").Trim();
         shopEditModel.Unit = shopEditModel.Unit.Trim();
@@ -502,6 +622,16 @@
 
     private async Task RemoveShoppingAsync(int id)
     {
+        var s = shoppingItems.FirstOrDefault(x => x.Id == id);
+        if (s is not null)
+        {
+            if (!(await EnsureMembershipAsync(s.HouseholdId)))
+            {
+                NotificationService.Error("You must be a member of the household to remove shopping items.");
+                return;
+            }
+        }
+
         await ShoppingService.DeleteAsync(id);
         shoppingItems = await ShoppingService.GetAllAsync();
         NotificationService.Warning("Shopping item removed.");
@@ -509,6 +639,12 @@
 
     private async Task ToggleCheckedAsync(ShoppingItem s)
     {
+        if (!(await EnsureMembershipAsync(s.HouseholdId)))
+        {
+            NotificationService.Error("You must be a member of the household to update shopping items.");
+            return;
+        }
+
         s.IsChecked = !s.IsChecked;
         await ShoppingService.UpdateAsync(s);
         shoppingItems = await ShoppingService.GetAllAsync();
@@ -517,6 +653,12 @@
 
     private async Task GenerateSmartListFromLowStockAsync()
     {
+        if (!(await EnsureMembershipAsync(selectedHouseholdId)))
+        {
+            NotificationService.Error("You must be a member of the selected household to generate lists.");
+            return;
+        }
+
         var created = await ShoppingService.GenerateFromLowStockAsync(
             pantryItems.Where(p => selectedHouseholdId == 0 || p.HouseholdId == selectedHouseholdId));
         shoppingItems = await ShoppingService.GetAllAsync();
@@ -525,12 +667,19 @@
 
     private async Task AddCheckedToPantryAsync()
     {
+        // Membership enforced per-item in service usage context; here we guard on selection.
+        if (!(await EnsureMembershipAsync(selectedHouseholdId)))
+        {
+            NotificationService.Error("You must be a member of the selected household to add items to pantry.");
+            return;
+        }
+
         var count = await ShoppingService.AddCheckedItemsToPantryAsync();
         await RefreshAllAsync();
         NotificationService.Success($"{count} checked item(s) added to pantry.");
     }
 
-    // ===== NEW: Smart add dropdown state =====
+    // ===== Smart add dropdown state =====
     private bool showSmartAddMenu = false;
     private bool smartLowStock = false;
     private bool smartExpiring = false;
@@ -543,7 +692,6 @@
         showSmartAddMenu = !showSmartAddMenu;
         if (!showSmartAddMenu)
         {
-            // reset on close
             smartLowStock = smartExpiring = smartExpired = smartAllPantry = smartRecipes = false;
         }
     }
@@ -551,7 +699,6 @@
     private void OnSmartAllPantryChanged(ChangeEventArgs e)
     {
         smartAllPantry = e?.Value is bool b ? b : smartAllPantry;
-        // When "all pantry" is enabled, disable the others to prevent duplication
         if (smartAllPantry)
         {
             smartLowStock = false;
@@ -562,9 +709,14 @@
 
     private async Task SmartAddConfirmAsync()
     {
+        if (!(await EnsureMembershipAsync(selectedHouseholdId)))
+        {
+            NotificationService.Error("You must be a member of the selected household to generate lists.");
+            return;
+        }
+
         var householdPantry = pantryItems.Where(p => selectedHouseholdId == 0 || p.HouseholdId == selectedHouseholdId);
 
-        // If All Pantry selected, do only that
         if (smartAllPantry)
         {
             var createdAll = await ShoppingService.AddAllPantryAsync(householdPantry);
@@ -595,20 +747,17 @@
 
         if (smartRecipes)
         {
-            // Use all recipes currently loaded; service will parse ingredients
             var c = await ShoppingService.GenerateFromRecipesAsync(recipes);
             NotificationService.Info($"{c} item(s) added from recipes.");
         }
 
-        // refresh UI
         shoppingItems = await ShoppingService.GetAllAsync();
         showSmartAddMenu = false;
-        // reset toggles
         smartLowStock = smartExpiring = smartExpired = smartAllPantry = smartRecipes = false;
         NotificationService.Success("Smart add complete.");
     }
 
-    // ===== Shopping filters (category + search, mirroring pantry)
+    // ===== Shopping filters (category + search)
     private string selectedShopCategory = "All";
     private string shopSearchTerm = "";
 
@@ -639,7 +788,7 @@
         selectedShopCategory = cat;
     }
 
-    // ===== Recipes (real CRUD, consistent with Pantry/Shopping)
+    // ===== Recipes (real CRUD)
     private List<Recipe> recipes = new();
     private List<string> recipeCategories = new() { "All" };
     private string selectedRecipeCategory = "All";
@@ -852,6 +1001,15 @@
         await Auth.SignOutAsync();
         selectedHouseholdId = 0;
         myHouseholds.Clear();
+        householdRoles.Clear();
+
+        // Persist cleared selection
+        if (currentSettings is not null)
+        {
+            currentSettings.SelectedHouseholdId = 0;
+            await SettingsService.SaveAsync(currentSettings);
+        }
+
         NotificationService.Info("Signed out.");
         StateHasChanged();
     }
@@ -864,7 +1022,6 @@
     private List<Role> adminRoles = new();
     private Role newRole = new Role { Name = "" };
 
-    // Map: UserId -> Roles
     private Dictionary<int, List<Role>> userRolesMap = new();
 
     private async Task LoadAdminDataAsync()
@@ -875,7 +1032,6 @@
         var rres = await RoleService.GetAllAsync();
         if (rres.IsSuccessful && rres.Value is not null) adminRoles = rres.Value;
 
-        // Load roles for each user
         userRolesMap.Clear();
         foreach (var u in adminUsers)
         {
@@ -904,7 +1060,6 @@
             var res = await UserService.RemoveRoleAsync(u.Id, r.Id);
             NotificationService.Warning(res.Message);
         }
-        // Refresh this user's roles
         var rolesRes = await UserService.GetRolesForUserAsync(u.Id);
         userRolesMap[u.Id] = rolesRes.Value ?? new List<Role>();
         StateHasChanged();
@@ -924,7 +1079,6 @@
 
 <!-- Skip links for accessibility -->
 <nav class="skip-links" aria-label="Skip links">
-    <a href="#households" class="skip-link">Skip to households</a>
     <a href="#pantry" class="skip-link">Skip to pantry</a>
     <a href="#shopping" class="skip-link">Skip to shopping list</a>
     <a href="#recipes" class="skip-link">Skip to recipes</a>
@@ -966,45 +1120,6 @@
                 </div>
             }
         </div>
-
-        <!-- Households selector -->
-        <section id="households" class="space-y-3 mb-6">
-            <h3 class="font-medium">Households</h3>
-            @if (Auth.IsAuthenticated && myHouseholds.Any())
-            {
-                <div class="space-y-2">
-                    @foreach (var h in myHouseholds)
-                    {
-                        var active = h.Id == selectedHouseholdId;
-                        <button class="chip @(active ? "chip-active" : "")" @onclick="@(() => SetHousehold(h.Id))">
-                            @h.Name
-                        </button>
-                    }
-                </div>
-            }
-            else
-            {
-                <p class="text-sm text-gray-500">No households yet.</p>
-            }
-
-            @if (Auth.IsAuthenticated)
-            {
-                <div class="form-field">
-                    <label class="label" for="new-household">Create household</label>
-                    <div class="flex gap-2">
-                        <input id="new-household" type="text" class="input" placeholder="e.g., Garrett Family"
-                               @bind="newHouseholdName" />
-                        <button class="primary-btn" @onclick="CreateHouseholdAsync" disabled="@((string.IsNullOrWhiteSpace(newHouseholdName)) ? true : (bool?)null)">
-                            <i class="bi bi-people"></i><span>Create</span>
-                        </button>
-                    </div>
-                </div>
-            }
-            else
-            {
-                <p class="text-xs text-gray-500">Login to create or select a household.</p>
-            }
-        </section>
 
         <!-- Main Nav -->
         <nav class="flex flex-col items-start w-full space-y-2" role="navigation" aria-label="Desktop sections">
@@ -1075,7 +1190,6 @@
             <span class="text-xs mt-1">@((Auth.IsAuthenticated && Auth.CurrentUser is not null) ? "Account" : "Login")</span>
         </button>
 
-        <!-- Change anchors to buttons to avoid anchor styles leaking into desktop sidebar -->
         <button class="mobile-nav-btn active flex flex-col items-center" data-route="#pantry" aria-label="Pantry" type="button">
             <i class="bi bi-house-door-fill text-xl" aria-hidden="true"></i>
             <span class="text-xs mt-1">Pantry</span>
@@ -1096,7 +1210,6 @@
             <span class="text-xs mt-1">Expiring</span>
         </button>
 
-        <!-- FIX: class typo from `flex flex col` to `flex flex-col` -->
         <button class="mobile-nav-btn flex flex-col items-center text-gray-500" data-route="#settings" aria-label="Settings" type="button">
             <i class="bi bi-gear-fill text-xl" aria-hidden="true"></i>
             <span class="text-xs mt-1">Settings</span>
@@ -1134,11 +1247,10 @@
         @if (selectedHouseholdId == 0)
         {
             <div class="surface p-4 rounded-xl shadow-sm mb-6">
-                <p class="text-sm text-amber-800">Select or create a household to start managing pantry items.</p>
+                <p class="text-sm text-amber-800">Select or create a household in Settings to start managing pantry items.</p>
             </div>
         }
 
-        <!-- Consolidated Insights -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" aria-label="Pantry insights">
             <div class="surface p-4 rounded-xl shadow-sm">
                 <p class="text-sm text-gray-500">Expiring soon</p>
@@ -1160,7 +1272,6 @@
             </div>
         </div>
 
-        <!-- Category Filters (functional) -->
         <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Category filters">
             @foreach (var cat in DistinctCategories)
             {
@@ -1169,7 +1280,6 @@
             }
         </div>
 
-        <!-- Pantry Items (dynamic only) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             @foreach (var item in FilteredSortedPantryItems)
             {
@@ -1204,7 +1314,6 @@
                         </p>
                         <p class="text-xs text-gray-400">@(!string.IsNullOrWhiteSpace(item.Category) ? item.Category : "Uncategorized")</p>
 
-                        <!-- NEW: Nutritional insights (same format as recipes) -->
                         <div class="insights-box mt-2" aria-live="polite">
                             <div class="flex items-center gap-2">
                                 <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
@@ -1248,7 +1357,7 @@
             <div class="modal-body">
                 @if (selectedHouseholdId == 0)
                 {
-                    <div class="text-amber-800 mb-3 text-sm">Select a household first.</div>
+                    <div class="text-amber-800 mb-3 text-sm">Select a household first (Settings).</div>
                 }
 
                 <div class="flex justify-center">
@@ -1297,13 +1406,11 @@
                            @bind:format="yyyy-MM-dd">
                 </div>
 
-                <!-- NEW: Per-item low stock threshold -->
                 <div class="form-field">
                     <label class="label" for="item-lowstock">Low stock at or below</label>
                     <input id="item-lowstock" type="number" step="0.01" min="0" class="input" placeholder="@defaultLowStock" @bind="addModel.LowStockThreshold">
                 </div>
 
-                <!-- NEW: Nutrition notes (same field as recipe) -->
                 <div class="form-field">
                     <label class="label" for="item-nutrition">Nutrition notes</label>
                     <textarea id="item-nutrition" class="input" rows="2" placeholder="Calories, macros, etc." @bind="addModel.Nutrition"></textarea>
@@ -1396,13 +1503,11 @@
                            @bind:format="yyyy-MM-dd">
                 </div>
 
-                <!-- NEW: Per-item low stock threshold -->
                 <div class="form-field">
                     <label class="label" for="edit-lowstock">Low stock at or below</label>
                     <input id="edit-lowstock" type="number" step="0.01" min="0" class="input" placeholder="@defaultLowStock" @bind="editModel.LowStockThreshold">
                 </div>
 
-                <!-- NEW: Nutrition notes -->
                 <div class="form-field">
                     <label class="label" for="edit-nutrition">Nutrition notes</label>
                     <textarea id="edit-nutrition" class="input" rows="2" @bind="editModel.Nutrition"></textarea>
@@ -1429,7 +1534,7 @@
         </div>
     </div>
 
-    <!-- Shopping List (real) -->
+    <!-- Shopping List -->
     <section id="shopping" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Shopping List @(selectedHouseholdId > 0 ? $"— {myHouseholds.FirstOrDefault(h => h.Id == selectedHouseholdId)?.Name}" : "")</h2>
@@ -1449,7 +1554,6 @@
                     <i class="bi bi-plus-lg text-xl shopping-icon" aria-hidden="true"></i>
                 </button>
 
-                <!-- NEW: Smart Add dropdown -->
                 <div class="smart-add">
                     <button class="shopping-btn p-2 rounded-full surface-weak"
                             aria-expanded="@showSmartAddMenu"
@@ -1494,7 +1598,6 @@
             </div>
         </div>
 
-        <!-- Nearby stores -->
         <div class="space-y-3 mb-8" aria-label="Nearby stores">
             <div class="surface p-4 rounded-xl shadow-sm">
                 <div class="flex justify-between items-center">
@@ -1523,7 +1626,6 @@
             </div>
         </div>
 
-        <!-- Category Filters (functional) -->
         <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Shopping category filters">
             @foreach (var cat in DistinctShopCategories)
             {
@@ -1716,7 +1818,7 @@
         </div>
     </div>
 
-    <!-- Recipe Suggestions & Management (real) -->
+    <!-- Recipe Suggestions & Management -->
     <section id="recipes" class="p-6 sm:p-6 lg:p-8 hidden">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold">Recipes</h2>
@@ -1730,7 +1832,6 @@
                            aria-label="Search recipes by name, category, description, or ingredients">
                 </div>
 
-                <!-- Single Add recipe button (blank only) -->
                 <button class="shopping-btn p-2 rounded-full surface-weak" aria-label="Add recipe" @onclick="@(() => { OpenAddRecipe(null); })">
                     <i class="bi bi-plus-lg text-xl shopping-icon" aria-hidden="true"></i>
                 </button>
@@ -1749,7 +1850,6 @@
             <p class="text-xs text-gray-500 mt-2">Mock AI prompter: no real generation. Buttons will refresh suggestions (mock).</p>
         </div>
 
-        <!-- Recipe category filters -->
         <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Recipe category filters">
             @foreach (var cat in recipeCategories)
             {
@@ -1797,7 +1897,6 @@
                                     <h4 class="font-medium mb-1">Nutritional insights</h4>
                                     <p class="text-xs text-gray-600">@(!string.IsNullOrWhiteSpace(r.Nutrition) ? r.Nutrition : "—")</p>
                                 </div>
-                                <!-- Consistent edit/delete actions (no dropdown) -->
                                 <div class="flex gap-2">
                                     <button class="icon-btn" aria-label="Edit @r.Name" @onclick="@(() => OpenEditRecipe(r))">
                                         <i class="bi bi-pencil-square" aria-hidden="true"></i>
@@ -1984,7 +2083,6 @@
                         <h3 class="font-medium">@item.Name</h3>
                         <p class="text-sm text-gray-500">@item.Quantity @item.Unit • Expires in @days day@(days == 1 ? "" : "s")</p>
 
-                        <!-- NEW: Nutritional insights (same format as recipes) -->
                         <div class="insights-box mt-2" aria-live="polite">
                             <div class="flex items-center gap-2">
                                 <i class="bi bi-activity text-indigo-600" aria-hidden="true"></i>
@@ -2010,7 +2108,7 @@
         </div>
     </section>
 
-    <!-- Settings -->
+    <!-- Settings (Household management moved here) -->
     <section id="settings" class="p-6 sm:p-6 lg:p-8 hidden">
         <h2 class="text-2xl font-bold mb-6">Settings</h2>
 
@@ -2054,29 +2152,68 @@
                             <p class="font-medium">Roles</p>
                             <p class="text-sm text-gray-500">@((Auth.IsAuthenticated && Auth.CurrentRoles.Any()) ? string.Join(", ", Auth.CurrentRoles.Select(r => r.Name)) : "None")</p>
                         </div>
-                        <!-- Removed 'Manage roles' button from Account. Only available under Admin Settings. -->
-                    </div>
-
-                    <div class="mt-4">
-                        <p class="font-medium mb-2">Households</p>
-                        @if (Auth.IsAuthenticated && myHouseholds.Any())
-                        {
-                            <div class="flex flex-wrap gap-2">
-                                @foreach (var h in myHouseholds)
-                                {
-                                    var active = h.Id == selectedHouseholdId;
-                                    <button class="chip @(active ? "chip-active" : "")" @onclick="@(() => SetHousehold(h.Id))">
-                                        @h.Name
-                                    </button>
-                                }
-                            </div>
-                        }
-                        else
-                        {
-                            <p class="text-sm text-gray-500">No households linked.</p>
-                        }
                     </div>
                 </div>
+            </div>
+
+            <!-- Household management -->
+            <div class="surface p-5 rounded-xl shadow-sm">
+                <h3 class="font-medium mb-4">Households</h3>
+
+                @if (!Auth.IsAuthenticated)
+                {
+                    <p class="text-sm text-gray-500">Login to manage households.</p>
+                }
+                else
+                {
+                    <div class="space-y-4">
+                        <div class="form-field">
+                            <label class="label" for="new-household">Create household</label>
+                            <div class="flex gap-2">
+                                <input id="new-household" type="text" class="input" placeholder="e.g., Garrett Family"
+                                       @bind="newHouseholdName" />
+                                <button class="primary-btn" @onclick="CreateHouseholdAsync" disabled="@((string.IsNullOrWhiteSpace(newHouseholdName)) ? true : (bool?)null)">
+                                    <i class="bi bi-people"></i><span>Create</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <p class="font-medium mb-2">Your households</p>
+                            @if (myHouseholds.Any())
+                            {
+                                <div class="space-y-2">
+                                    @foreach (var h in myHouseholds)
+                                    {
+                                        var active = h.Id == selectedHouseholdId;
+                                        var role = householdRoles.TryGetValue(h.Id, out var rname) ? rname : "Member";
+                                        var isHead = string.Equals(role, "Owner", StringComparison.OrdinalIgnoreCase) || string.Equals(role, "Head", StringComparison.OrdinalIgnoreCase);
+
+                                        <div class="flex items-center gap-2">
+                                            <button class="chip @(active ? "chip-active" : "")" @onclick="@(() => SetHouseholdAsync(h.Id))"
+                                                    aria-label="Select household @h.Name">
+                                                @h.Name
+                                            </button>
+                                            <span class="tag">@((isHead) ? "Head" : "User")</span>
+
+                                            @if (isHead)
+                                            {
+                                                <button class="danger-outline-btn" title="Delete household"
+                                                        @onclick="async () => await DeleteHouseholdByHeadAsync(h.Id)">
+                                                    <i class="bi bi-trash3" aria-hidden="true"></i><span>Delete</span>
+                                                </button>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="text-sm text-gray-500">No households yet.</p>
+                            }
+                        </div>
+                    </div>
+                }
             </div>
 
             <div class="surface p-5 rounded-xl shadow-sm">
@@ -2101,7 +2238,6 @@
                         </div>
                     </div>
 
-                    <!-- NEW: Default Low Stock Threshold -->
                     <div class="flex justify-between items-center">
                         <div>
                             <p class="font-medium">Default low stock threshold</p>
@@ -2209,12 +2345,11 @@
     </section>
 </main>
 
-<!-- Floating Action Button (Pantry quick-add) -->
 <button class="fab" aria-label="Add new item" @onclick="() => showAddItemModal = true" disabled="@((selectedHouseholdId == 0) ? true : (bool?)null)">
     <i class="bi bi-plus-lg text-xl" aria-hidden="true"></i>
 </button>
 
-<!-- Login Modal (real) -->
+<!-- Login Modal -->
 <div id="login-modal" class="modal-backdrop @(showLogin ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="login-title">
     <div class="modal-card @(showLogin ? "anim-in" : "")" role="document">
         <div class="modal-header">
@@ -2244,7 +2379,7 @@
     </div>
 </div>
 
-<!-- Register Modal (real) -->
+<!-- Register Modal -->
 <div id="register-modal" class="modal-backdrop @(showRegister ? "" : "hidden")" role="dialog" aria-modal="true" aria-labelledby="register-title">
     <div class="modal-card @(showRegister ? "anim-in" : "")" role="document">
         <div class="modal-header">
@@ -2307,7 +2442,6 @@
                                 <button class="icon-btn" title="Activate" @onclick="async () => { var r = await UserService.ActivateAsync(u.Id); NotificationService.Info(r.Message); await LoadAdminDataAsync(); }">
                                     <i class="bi bi-check2-circle"></i>
                                 </button>
-                                <!-- NEW: Deactivate button -->
                                 <button class="icon-btn" title="Deactivate" @onclick="async () => { var r = await UserService.DeactivateAsync(u.Id); NotificationService.Warning(r.Message); await LoadAdminDataAsync(); }">
                                     <i class="bi bi-slash-circle"></i>
                                 </button>
@@ -2397,7 +2531,7 @@
     </div>
 </div>
 
-<!-- Notification Settings Modal (real, persistent) -->
+<!-- Notification Settings Modal -->
 <div id="notification-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="notification-title">
     <div class="modal-card" role="document">
         <div class="modal-header">
@@ -2483,10 +2617,8 @@
           });
         });
 
-        // Initial state
         showSection('#pantry');
 
-        // Theme manager (Blazor applies actual choice via ApplyThemeAsync)
         const THEME_KEY = 'pp_theme';
 
         function applyTheme(choice) {
@@ -2505,10 +2637,8 @@
             applyTheme(stored);
         }
 
-        // Initialize theme once on load
         initTheme();
 
-        // Toast helper
         function showToast(text) {
             const toast = document.getElementById('toast');
             const toastText = document.getElementById('toast-text');

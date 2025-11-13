@@ -25,6 +25,7 @@ namespace PantryPal.Services
             // Lightweight migrations for new columns (SQLite only adds columns via ALTER TABLE)
             _ = EnsureColumnAsync("AppSettings", "EnableExpiringAlerts", "INTEGER");
             _ = EnsureColumnAsync("AppSettings", "EnableLowStockAlerts", "INTEGER");
+            _ = EnsureColumnAsync("AppSettings", "SelectedHouseholdId", "INTEGER"); // NEW
         }
 
         private async Task EnsureColumnAsync(string table, string column, string type)
@@ -35,7 +36,7 @@ namespace PantryPal.Services
                 var hasColumn = info.Any(c => string.Equals(c.name, column, StringComparison.OrdinalIgnoreCase));
                 if (!hasColumn)
                 {
-                    await _db.ExecuteAsync($"ALTER TABLE {table} ADD COLUMN {column} {type} DEFAULT 1");
+                    await _db.ExecuteAsync($"ALTER TABLE {table} ADD COLUMN {column} {type} DEFAULT 0");
                 }
             }
             catch

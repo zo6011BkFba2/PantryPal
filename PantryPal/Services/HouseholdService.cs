@@ -7,20 +7,38 @@ namespace PantryPal.Services
     public class HouseholdService : IHouseholdService
     {
         private readonly SQLiteAsyncConnection _db;
+        private readonly IUserService _users;
 
-        public HouseholdService()
+        // Role constants (normalized, single source of truth)
+        private const string RoleOwner = "Owner";
+        private const string RoleHead = "Head";
+        private const string RoleMember = "Member";
+
+        public HouseholdService(IUserService users)
         {
+            _users = users;
+
             var dbPath = Path.Combine(FileSystem.AppDataDirectory, "pantrypal.db");
             _db = new SQLiteAsyncConnection(dbPath);
+
+            // Ensure required tables exist
             _db.CreateTableAsync<Household>().Wait();
             _db.CreateTableAsync<UserHouseholdLink>().Wait();
-            _db.CreateTableAsync<User>().Wait(); // ensure users table exists for membership queries
+            _db.CreateTableAsync<User>().Wait();            // membership queries
+            _db.CreateTableAsync<PantryItem>().Wait();      // cascade deletes by household
+            _db.CreateTableAsync<ShoppingItem>().Wait();    // cascade deletes by household
+            _db.CreateTableAsync<Role>().Wait();
+            _db.CreateTableAsync<UserRoleLink>().Wait();
         }
 
         public Task<List<Household>> GetAllAsync() =>
             _db.Table<Household>().Where(h => h.IsActive).OrderBy(h => h.Name).ToListAsync();
 
-        public Task<Household?> GetByIdAsync(int id) => _db.FindAsync<Household>(id);
+        public async Task<Household?> GetByIdAsync(int id)
+        {
+            var h = await _db.FindAsync<Household>(id);
+            return h;
+        }
 
         public async Task<int> CreateAsync(string name)
         {
@@ -65,21 +83,48 @@ namespace PantryPal.Services
 
         public async Task<bool> AddUserToHouseholdAsync(int userId, int householdId, string role = "Member")
         {
+            role = NormalizeRole(role);
             var user = await _db.FindAsync<User>(userId);
             var hh = await _db.FindAsync<Household>(householdId);
             if (user is null || hh is null || !hh.IsActive) return false;
 
+            // Enforce single owner/head per household
+            if (IsHeadRole(role))
+            {
+                var existingHead = await _db.Table<UserHouseholdLink>()
+                    .Where(x => x.HouseholdId == householdId) // && IsHeadRole(x.Role)
+                    .FirstOrDefaultAsync();
+                if (existingHead is not null) return false; // already has a head/owner
+            }
+
             var exists = await _db.Table<UserHouseholdLink>()
                 .Where(x => x.UserId == userId && x.HouseholdId == householdId)
                 .FirstOrDefaultAsync();
-            if (exists is not null) return true;
-
-            await _db.InsertAsync(new UserHouseholdLink
+            if (exists is null)
             {
-                UserId = userId,
-                HouseholdId = householdId,
-                Role = string.IsNullOrWhiteSpace(role) ? "Member" : role.Trim()
-            });
+                await _db.InsertAsync(new UserHouseholdLink
+                {
+                    UserId = userId,
+                    HouseholdId = householdId,
+                    Role = role
+                });
+            }
+            else
+            {
+                // Update role if changed
+                exists.Role = role;
+                await _db.UpdateAsync(exists);
+            }
+
+            // Assign global RBAC role reflecting household membership (bounded intent)
+            var householdHeadRole = await EnsureGlobalRoleAsync("HouseholdHead");
+            var householdUserRole = await EnsureGlobalRoleAsync("HouseholdUser");
+
+            if (IsHeadRole(role) && householdHeadRole is not null)
+                await _users.AssignRoleAsync(userId, householdHeadRole.Id);
+            else if (!IsHeadRole(role) && householdUserRole is not null)
+                await _users.AssignRoleAsync(userId, householdUserRole.Id);
+
             return true;
         }
 
@@ -89,6 +134,13 @@ namespace PantryPal.Services
                 .Where(x => x.UserId == userId && x.HouseholdId == householdId)
                 .FirstOrDefaultAsync();
             if (link is null) return false;
+
+            // Revoke global household roles when membership is removed
+            var headRole = await _db.Table<Role>().Where(r => r.Name == "HouseholdHead").FirstOrDefaultAsync();
+            var userRole = await _db.Table<Role>().Where(r => r.Name == "HouseholdUser").FirstOrDefaultAsync();
+            if (headRole is not null) await _users.RemoveRoleAsync(userId, headRole.Id);
+            if (userRole is not null) await _users.RemoveRoleAsync(userId, userRole.Id);
+
             await _db.DeleteAsync(link);
             return true;
         }
@@ -98,6 +150,90 @@ namespace PantryPal.Services
             var links = await _db.Table<UserHouseholdLink>().Where(x => x.HouseholdId == householdId).ToListAsync();
             var userIds = links.Select(l => l.UserId).ToList();
             return await _db.Table<User>().Where(u => userIds.Contains(u.Id) && !u.IsDeleted).ToListAsync();
+        }
+
+        // Role helpers
+        public async Task<string?> GetUserRoleInHouseholdAsync(int userId, int householdId)
+        {
+            var link = await _db.Table<UserHouseholdLink>()
+                .Where(x => x.UserId == userId && x.HouseholdId == householdId)
+                .FirstOrDefaultAsync();
+            return link is null ? null : NormalizeRole(link.Role);
+        }
+
+        public async Task<bool> IsUserHeadAsync(int userId, int householdId)
+        {
+            var role = await GetUserRoleInHouseholdAsync(userId, householdId);
+            return IsHeadRole(role);
+        }
+
+        public async Task<bool> IsUserMemberAsync(int userId, int householdId)
+        {
+            var link = await _db.Table<UserHouseholdLink>()
+                .Where(x => x.UserId == userId && x.HouseholdId == householdId)
+                .FirstOrDefaultAsync();
+            return link is not null;
+        }
+
+        // Delete household only if the caller is Head/Owner; cascade cleanup and revoke roles
+        public async Task<bool> DeleteByHeadAsync(int userId, int householdId)
+        {
+            if (!await IsUserHeadAsync(userId, householdId)) return false;
+
+            var household = await _db.FindAsync<Household>(householdId);
+            if (household is null || !household.IsActive) return false;
+
+            // Soft delete household
+            household.IsActive = false;
+            await _db.UpdateAsync(household);
+
+            // Remove all membership links and revoke roles
+            var links = await _db.Table<UserHouseholdLink>().Where(x => x.HouseholdId == householdId).ToListAsync();
+            var headRole = await _db.Table<Role>().Where(r => r.Name == "HouseholdHead").FirstOrDefaultAsync();
+            var userRole = await _db.Table<Role>().Where(r => r.Name == "HouseholdUser").FirstOrDefaultAsync();
+
+            foreach (var link in links)
+            {
+                await _db.DeleteAsync(link);
+                if (headRole is not null) await _users.RemoveRoleAsync(link.UserId, headRole.Id);
+                if (userRole is not null) await _users.RemoveRoleAsync(link.UserId, userRole.Id);
+            }
+
+            // Cleanup: delete pantry and shopping items scoped to this household
+            var pantryScoped = await _db.Table<PantryItem>().Where(p => p.HouseholdId == householdId).ToListAsync();
+            foreach (var p in pantryScoped) await _db.DeleteAsync(p);
+
+            var shoppingScoped = await _db.Table<ShoppingItem>().Where(s => s.HouseholdId == householdId).ToListAsync();
+            foreach (var s in shoppingScoped) await _db.DeleteAsync(s);
+
+            return true;
+        }
+
+        private async Task<Role?> EnsureGlobalRoleAsync(string name)
+        {
+            var existing = await _db.Table<Role>().Where(r => r.Name == name).FirstOrDefaultAsync();
+            if (existing is null)
+            {
+                var role = new Role { Name = name, IsActive = true };
+                await _db.InsertAsync(role);
+                return role;
+            }
+            return existing;
+        }
+
+        private static string NormalizeRole(string? role)
+        {
+            var r = (role ?? "").Trim();
+            if (string.Equals(r, RoleOwner, StringComparison.OrdinalIgnoreCase)) return RoleOwner;
+            if (string.Equals(r, RoleHead, StringComparison.OrdinalIgnoreCase)) return RoleHead;
+            return RoleMember;
+        }
+
+        private static bool IsHeadRole(string? role)
+        {
+            var r = NormalizeRole(role);
+            return string.Equals(r, RoleOwner, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(r, RoleHead, StringComparison.OrdinalIgnoreCase);
         }
     }
 }
