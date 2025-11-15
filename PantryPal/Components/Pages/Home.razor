@@ -18,14 +18,94 @@
 
 @* Households (moved to Settings UI; logic still used here) *@
 @inject PantryPal.Services.Abstractions.IHouseholdService HouseholdService
-
 @inject PantryPal.Services.Abstractions.IStoreSuggestionService StoreSuggestionService
-
 @inject PantryPal.Services.Abstractions.IRecipeAiService RecipeAi
-
-
+@inject PantryPal.Services.Abstractions.IBarcodeService BarcodeService
 
 @code {
+    private string recipePrompt = "";
+
+    private async Task GenerateRecipesFromAllPantryAsync()
+    {
+        var generated = await RecipeAi.GenerateFromAllPantryAsync(recipePrompt, pantryItems);
+        await RefreshRecipesAsync(generated, "Generated from all pantry items.");
+    }
+
+    private async Task GenerateRecipesFromLowStockAsync()
+    {
+        var generated = await RecipeAi.GenerateFromLowStockAsync(recipePrompt, pantryItems);
+        await RefreshRecipesAsync(generated, "Generated from low stock items.");
+    }
+
+    private async Task GenerateRecipesFromExpiringAsync()
+    {
+        var generated = await RecipeAi.GenerateFromExpiringAsync(recipePrompt, pantryItems, IsExpiringSoon);
+        await RefreshRecipesAsync(generated, "Generated from expiring items.");
+    }
+
+    private async Task GenerateRecipesFromExpiredAsync()
+    {
+        var generated = await RecipeAi.GenerateFromExpiredAsync(recipePrompt, pantryItems);
+        await RefreshRecipesAsync(generated, "Generated from expired items.");
+    }
+
+    private async Task RefreshRecipesAsync(List<Recipe> generated, string message)
+    {
+        recipes = await RecipeService.GetAllAsync();
+        recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
+        selectedRecipeCategory = "All";
+        NotificationService.Success($"{generated.Count} recipe(s) {message}");
+        StateHasChanged();
+    }
+
+    private List<StoreProduct> storeSuggestions = new();
+
+    private async Task LoadStoreSuggestions()
+    {
+        storeSuggestions = await StoreSuggestionService.GetSuggestionsForPantryNeedsAsync(pantryItems);
+        NotificationService.Info("Smart store suggestions loaded.");
+    }
+    private async Task ScanBarcodeAsync()
+    {
+        // Guard: must have household context for add
+        if (selectedHouseholdId == 0)
+        {
+            NotificationService.Warning("Select a household first (Settings).");
+            return;
+        }
+
+        var code = await BarcodeService.ScanAsync();
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            NotificationService.Error("Scan canceled or unavailable.");
+            return;
+        }
+
+        var template = await BarcodeService.ResolveAsync(code);
+        if (template is null)
+        {
+            NotificationService.Warning($"No template found for code: {code}");
+            return;
+        }
+
+        // Stage suggested fields; user can adjust before saving
+        addModel.HouseholdId = selectedHouseholdId;
+        addModel.Name = template.Value.Name;
+        addModel.Category = template.Value.Category;
+        addModel.Unit = template.Value.Unit;
+
+        // Quantity defaults to 1 for most UPC units
+        if (addModel.Quantity <= 0) addModel.Quantity = 1;
+
+        // Optional: set a sensible default threshold if not set
+        if (addModel.LowStockThreshold is null || addModel.LowStockThreshold <= 0)
+            addModel.LowStockThreshold = defaultLowStock;
+
+        // Keep expiration empty; user sets it
+        NotificationService.Success($"Barcode scanned: {code}");
+        StateHasChanged();
+    }
+
     // ===== Connection test (Settings section)
     private string message = "";
 
@@ -1534,11 +1614,12 @@
                 </div>
 
                 <div class="text-center mt-2">
-                    <button class="link-btn" aria-label="Scan barcode" data-action="toast" data-text="Barcode scan (mock)">
+                    <button class="link-btn" aria-label="Scan barcode" @onclick="ScanBarcodeAsync">
                         <i class="bi bi-upc-scan text-xl" aria-hidden="true"></i>
                         <span>Scan Barcode</span>
                     </button>
                 </div>
+
             </div>
         </div>
     </div>
@@ -1728,16 +1809,6 @@
                 <p class="text-gray-500">No store suggestions yet. Click below to load.</p>
             }
         </div>
-
-        @code {
-            private List<StoreProduct> storeSuggestions = new();
-
-            private async Task LoadStoreSuggestions()
-            {
-                storeSuggestions = await StoreSuggestionService.GetSuggestionsForPantryNeedsAsync(pantryItems);
-                NotificationService.Info("Smart store suggestions loaded.");
-            }
-        }
 
         <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Shopping category filters">
             @foreach (var cat in DistinctShopCategories)
@@ -1983,45 +2054,6 @@
                 AI recipe generator: uses pantry categories to create suggestions.
             </p>
         </div>
-
-        @code
-        {
-            private string recipePrompt = "";
-
-            private async Task GenerateRecipesFromAllPantryAsync()
-            {
-                var generated = await RecipeAi.GenerateFromAllPantryAsync(recipePrompt, pantryItems);
-                await RefreshRecipesAsync(generated, "Generated from all pantry items.");
-            }
-
-            private async Task GenerateRecipesFromLowStockAsync()
-            {
-                var generated = await RecipeAi.GenerateFromLowStockAsync(recipePrompt, pantryItems);
-                await RefreshRecipesAsync(generated, "Generated from low stock items.");
-            }
-
-            private async Task GenerateRecipesFromExpiringAsync()
-            {
-                var generated = await RecipeAi.GenerateFromExpiringAsync(recipePrompt, pantryItems, IsExpiringSoon);
-                await RefreshRecipesAsync(generated, "Generated from expiring items.");
-            }
-
-            private async Task GenerateRecipesFromExpiredAsync()
-            {
-                var generated = await RecipeAi.GenerateFromExpiredAsync(recipePrompt, pantryItems);
-                await RefreshRecipesAsync(generated, "Generated from expired items.");
-            }
-
-            private async Task RefreshRecipesAsync(List<Recipe> generated, string message)
-            {
-                recipes = await RecipeService.GetAllAsync();
-                recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
-                selectedRecipeCategory = "All";
-                NotificationService.Success($"{generated.Count} recipe(s) {message}");
-                StateHasChanged();
-            }
-        }
-
 
         <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Recipe category filters">
             @foreach (var cat in recipeCategories)
