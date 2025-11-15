@@ -21,6 +21,9 @@
 
 @inject PantryPal.Services.Abstractions.IStoreSuggestionService StoreSuggestionService
 
+@inject PantryPal.Services.Abstractions.IRecipeAiService RecipeAi
+
+
 
 @code {
     // ===== Connection test (Settings section)
@@ -1951,14 +1954,74 @@
         <div class="card p-4 rounded-xl shadow-sm mb-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:gap-3">
                 <label for="recipe-prompt" class="sr-only">AI recipe prompt</label>
-                <input id="recipe-prompt" type="text" class="input flex-1" placeholder="Describe what you want (e.g., quick breakfasts using apples)">
+                <input id="recipe-prompt"
+                       type="text"
+                       class="input flex-1"
+                       placeholder="Describe recipe idea..."
+                       @bind="recipePrompt" />
+
                 <div class="flex gap-2 mt-3 sm:mt-0">
-                    <button class="secondary-btn" data-action="toast" data-text="Regenerated using all pantry (mock)">Regenerate from all pantry</button>
-                    <button class="primary-btn" data-action="toast" data-text="Regenerated using expiring items (mock)">Regenerate from expiring</button>
+                    <button class="primary-btn"
+                            @onclick="GenerateRecipesFromAllPantryAsync">
+                        Regenerate from all pantry
+                    </button>
+                    <button class="primary-btn"
+                            @onclick="GenerateRecipesFromLowStockAsync">
+                        Regenerate from low stock
+                    </button>
+                    <button class="primary-btn"
+                            @onclick="GenerateRecipesFromExpiringAsync">
+                        Regenerate from expiring
+                    </button>
+                    <button class="primary-btn"
+                            @onclick="GenerateRecipesFromExpiredAsync">
+                        Regenerate from expired
+                    </button>
                 </div>
             </div>
-            <p class="text-xs text-gray-500 mt-2">Mock AI prompter: no real generation. Buttons will refresh suggestions (mock).</p>
+            <p class="text-xs text-gray-500 mt-2">
+                AI recipe generator: uses pantry categories to create suggestions.
+            </p>
         </div>
+
+        @code
+        {
+            private string recipePrompt = "";
+
+            private async Task GenerateRecipesFromAllPantryAsync()
+            {
+                var generated = await RecipeAi.GenerateFromAllPantryAsync(recipePrompt, pantryItems);
+                await RefreshRecipesAsync(generated, "Generated from all pantry items.");
+            }
+
+            private async Task GenerateRecipesFromLowStockAsync()
+            {
+                var generated = await RecipeAi.GenerateFromLowStockAsync(recipePrompt, pantryItems);
+                await RefreshRecipesAsync(generated, "Generated from low stock items.");
+            }
+
+            private async Task GenerateRecipesFromExpiringAsync()
+            {
+                var generated = await RecipeAi.GenerateFromExpiringAsync(recipePrompt, pantryItems, IsExpiringSoon);
+                await RefreshRecipesAsync(generated, "Generated from expiring items.");
+            }
+
+            private async Task GenerateRecipesFromExpiredAsync()
+            {
+                var generated = await RecipeAi.GenerateFromExpiredAsync(recipePrompt, pantryItems);
+                await RefreshRecipesAsync(generated, "Generated from expired items.");
+            }
+
+            private async Task RefreshRecipesAsync(List<Recipe> generated, string message)
+            {
+                recipes = await RecipeService.GetAllAsync();
+                recipeCategories = await RecipeService.GetDistinctCategoriesAsync();
+                selectedRecipeCategory = "All";
+                NotificationService.Success($"{generated.Count} recipe(s) {message}");
+                StateHasChanged();
+            }
+        }
+
 
         <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Recipe category filters">
             @foreach (var cat in recipeCategories)
