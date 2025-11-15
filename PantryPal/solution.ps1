@@ -1,14 +1,13 @@
 # ================================
-# PantryPal Project File Scanner
+# PantryPal Project File Scanner (Chunked Output by Token Interval) — Fixed
 # ================================
 
 # Parameters
-$projectRoot    = $PSScriptRoot
-$outputFile     = 'solution.txt'
-$homeOutputFile = 'Home.txt'
-$maxTokensTotal = 100000
-$bufferSize     = 100
-$totalTokens    = 0
+$projectRoot     = $PSScriptRoot
+$outputBaseName  = 'solution'          # Output files: solution_001.txt, solution_002.txt, ...
+[int]$tokenInterval   = 10000         # Switch to a new output file after this many tokens
+[int]$bufferSize      = 100            # Line buffer for efficient writes
+[int]$script:totalTokens = 0           # Global token counter (script-scoped)
 
 # Get script file name
 $scriptFileName = $MyInvocation.MyCommand.Name
@@ -21,9 +20,20 @@ $allowedExtensions = @(
     '.css', '.js', '.md', '.yml', '.yaml'
 )
 
-# Remove output files if they exist
-if (Test-Path $outputFile)     { Remove-Item $outputFile -Force }
-if (Test-Path $homeOutputFile) { Remove-Item $homeOutputFile -Force }
+# Prepare chunked output management (script-scoped for consistency across functions)
+[int]$script:currentChunkIndex = 1
+[int]$script:nextIntervalEnd   = $tokenInterval    # First rollover threshold
+
+function Get-ChunkFileName {
+    param([int]$index)
+    $suffix = '{0:D3}' -f $index
+    return "$outputBaseName" + '_' + $suffix + '.txt'
+}
+
+# Remove previous chunked outputs (solution_*.txt)
+Get-ChildItem -Path $projectRoot -Filter "$outputBaseName*.txt" -File -ErrorAction SilentlyContinue | ForEach-Object {
+    Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue
+}
 
 Write-Host "Starting file scan..." -ForegroundColor Cyan
 
@@ -32,15 +42,21 @@ function Get-TokenCount {
     param($line)
     $words = ($line -split '\s+') | Where-Object { $_ -ne '' }
     $punctCount = ([regex]::Matches($line, '[.,;:!?\-]')).Count
-    return $words.Count + $punctCount
+    return [int]($words.Count + $punctCount)
 }
 
-# Process a single file
+# Process a single file (writes entirely to the current chunk file; chunk may advance AFTER the file finishes)
 function Process-File {
     param($filePath)
-    Write-Host "Processing file: $filePath" -ForegroundColor Yellow
+
+    $currentOutputFile = Get-ChunkFileName -index $script:currentChunkIndex
+    Write-Host "Processing file: $filePath -> $currentOutputFile" -ForegroundColor Yellow
+
     $outputLines = @()
     $outputLines += "`n$filePath"
+
+    # Track tokens before processing this file to detect interval crossings robustly
+    [int]$tokensBeforeFile = $script:totalTokens
 
     try {
         $reader = [System.IO.File]::OpenText($filePath)
@@ -51,17 +67,13 @@ function Process-File {
 
     while (-not $reader.EndOfStream) {
         $line = $reader.ReadLine()
-        $tokenCount = Get-TokenCount $line
+        [int]$tokenCount = Get-TokenCount $line
 
         $outputLines += $line
         $script:totalTokens += $tokenCount
 
         if ($outputLines.Count -ge $bufferSize) {
-            if ($filePath -like "*Home.razor") {
-                $outputLines | Out-File -FilePath $homeOutputFile -Append -Encoding UTF8
-            } else {
-                $outputLines | Out-File -FilePath $outputFile -Append -Encoding UTF8
-            }
+            $outputLines | Out-File -FilePath $currentOutputFile -Append -Encoding UTF8
             $outputLines.Clear()
         }
     }
@@ -69,11 +81,15 @@ function Process-File {
     $reader.Close()
 
     if ($outputLines.Count -gt 0) {
-        if ($filePath -like "*Home.razor") {
-            $outputLines | Out-File -FilePath $homeOutputFile -Append -Encoding UTF8
-        } else {
-            $outputLines | Out-File -FilePath $outputFile -Append -Encoding UTF8
-        }
+        $outputLines | Out-File -FilePath $currentOutputFile -Append -Encoding UTF8
+        $outputLines.Clear()
+    }
+
+    # After finishing THIS file, evaluate if we crossed one or more token intervals.
+    # This ensures no mid-file splits. Use a robust loop that advances multiple intervals if needed.
+    while ($script:totalTokens -ge $script:nextIntervalEnd) {
+        $script:currentChunkIndex += 1
+        $script:nextIntervalEnd   += $tokenInterval
     }
 }
 
@@ -123,10 +139,8 @@ foreach ($file in $allFiles) {
 # ================================
 
 Write-Host "`n========== Final Diagnostics ==========" -ForegroundColor Cyan
-Write-Host "Total Tokens Used: $totalTokens"
-Write-Host "Output saved to: $outputFile"
-Write-Host "Home.razor output saved to: $homeOutputFile"
-
-if ($totalTokens -gt $maxTokensTotal) {
-    Write-Host "`nWARNING: Token limit of $maxTokensTotal exceeded during processing." -ForegroundColor Red
-}
+Write-Host ("Total Tokens Used: {0}" -f $script:totalTokens)
+Write-Host ("Token Interval: {0}" -f $tokenInterval)
+Write-Host ("Next Interval End: {0}" -f $script:nextIntervalEnd)
+Write-Host ("Chunks created (up to): {0}" -f $script:currentChunkIndex)
+Write-Host ("Output files pattern: {0} ... {1}" -f (Get-ChunkFileName -index 1), (Get-ChunkFileName -index $script:currentChunkIndex))
