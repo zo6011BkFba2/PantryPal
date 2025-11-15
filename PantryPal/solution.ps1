@@ -7,7 +7,7 @@ $projectRoot     = $PSScriptRoot
 $outputBaseName  = 'solution'          # Output files: solution_001.txt, solution_002.txt, ...
 [int]$tokenInterval   = 10000         # Switch to a new output file after this many tokens
 [int]$bufferSize      = 100            # Line buffer for efficient writes
-[int]$script:totalTokens = 0           # Global token counter (script-scoped)
+[int]$script:totalTokens = 0           # Global token counter (script-scoped, always accumulates)
 
 # Get script file name
 $scriptFileName = $MyInvocation.MyCommand.Name
@@ -20,9 +20,10 @@ $allowedExtensions = @(
     '.css', '.js', '.md', '.yml', '.yaml'
 )
 
-# Prepare chunked output management (script-scoped for consistency across functions)
+# Prepare chunked output management
 [int]$script:currentChunkIndex = 1
-[int]$script:nextIntervalEnd   = $tokenInterval    # First rollover threshold
+[int]$script:intervalTokens    = 0     # Interval counter (resets per chunk)
+$script:chunkTokenTotals = @()         # Track tokens per chunk
 
 function Get-ChunkFileName {
     param([int]$index)
@@ -30,7 +31,7 @@ function Get-ChunkFileName {
     return "$outputBaseName" + '_' + $suffix + '.txt'
 }
 
-# Remove previous chunked outputs (solution_*.txt)
+# Remove previous chunked outputs
 Get-ChildItem -Path $projectRoot -Filter "$outputBaseName*.txt" -File -ErrorAction SilentlyContinue | ForEach-Object {
     Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue
 }
@@ -45,7 +46,7 @@ function Get-TokenCount {
     return [int]($words.Count + $punctCount)
 }
 
-# Process a single file (writes entirely to the current chunk file; chunk may advance AFTER the file finishes)
+# Process a single file
 function Process-File {
     param($filePath)
 
@@ -55,8 +56,7 @@ function Process-File {
     $outputLines = @()
     $outputLines += "`n$filePath"
 
-    # Track tokens before processing this file to detect interval crossings robustly
-    [int]$tokensBeforeFile = $script:totalTokens
+    [int]$fileTokens = 0
 
     try {
         $reader = [System.IO.File]::OpenText($filePath)
@@ -70,7 +70,13 @@ function Process-File {
         [int]$tokenCount = Get-TokenCount $line
 
         $outputLines += $line
+
+        # Always increment global total
         $script:totalTokens += $tokenCount
+
+        $script:intervalTokens += $tokenCount
+
+        $fileTokens += $tokenCount
 
         if ($outputLines.Count -ge $bufferSize) {
             $outputLines | Out-File -FilePath $currentOutputFile -Append -Encoding UTF8
@@ -85,11 +91,15 @@ function Process-File {
         $outputLines.Clear()
     }
 
-    # After finishing THIS file, evaluate if we crossed one or more token intervals.
-    # This ensures no mid-file splits. Use a robust loop that advances multiple intervals if needed.
-    while ($script:totalTokens -ge $script:nextIntervalEnd) {
+    # After finishing THIS file, check if interval was hit
+    if ($script:intervalTokens -ge $tokenInterval) {
+        # Record tokens consumed in this chunk
+        $script:chunkTokenTotals += $script:intervalTokens
+
         $script:currentChunkIndex += 1
-        $script:nextIntervalEnd   += $tokenInterval
+
+        # Reset interval counter for next chunk
+        $script:intervalTokens = 0
     }
 }
 
@@ -97,16 +107,13 @@ function Process-File {
 # Exclusion Filters
 # ================================
 
-# Excluded folders (junk, build, IDE, vendor, bootstrap)
 $excludedPattern = '\\(bin|obj|lib|node_modules|wwwroot\\lib|wwwroot\\css\\bootstrap|.vs|packages|dist|out|.idea|.vscode)(\\|$)'
 
-# Excluded extensions (binaries, caches, logs, IDE junk)
 $excludedExtensions = @(
     '.dll', '.exe', '.pdb', '.cache', '.log',
     '.user', '.suo', '.db', '.ini'
 )
 
-# Excluded file name patterns (auto-generated, vendor CSS, local configs)
 $excludedFilePatterns = @(
     '.*\.g\.cs$', '.*\.g\.i\.cs$', '.*AssemblyAttributes\.cs$',
     'TemporaryGeneratedFile_.*\.cs$', '.*\.lock\.json$',
@@ -114,7 +121,6 @@ $excludedFilePatterns = @(
     'bootstrap.css$', 'bootstrap.min.css$'
 )
 
-# Compile regex patterns once
 $compiledPatterns = $excludedFilePatterns | ForEach-Object { [regex]$_ }
 
 # ================================
@@ -134,13 +140,24 @@ foreach ($file in $allFiles) {
     Process-File $file.FullName
 }
 
+# Record final chunk tokens if not already added
+if ($script:intervalTokens -gt 0) {
+    $script:chunkTokenTotals += $script:intervalTokens
+}
+
 # ================================
 # Final Diagnostics
 # ================================
 
 Write-Host "`n========== Final Diagnostics ==========" -ForegroundColor Cyan
-Write-Host ("Total Tokens Used: {0}" -f $script:totalTokens)
 Write-Host ("Token Interval: {0}" -f $tokenInterval)
-Write-Host ("Next Interval End: {0}" -f $script:nextIntervalEnd)
-Write-Host ("Chunks created (up to): {0}" -f $script:currentChunkIndex)
+Write-Host ("Chunks created: {0}" -f $script:currentChunkIndex)
 Write-Host ("Output files pattern: {0} ... {1}" -f (Get-ChunkFileName -index 1), (Get-ChunkFileName -index $script:currentChunkIndex))
+
+for ($i = 0; $i -lt $script:chunkTokenTotals.Count; $i++) {
+    $chunkFile = Get-ChunkFileName -index ($i+1)
+    $tokens    = $script:chunkTokenTotals[$i]
+    Write-Host ("Chunk {0:D3}: {1} tokens -> {2}" -f ($i+1), $tokens, $chunkFile)
+}
+
+Write-Host ("Total Tokens Across All Files: {0}" -f $script:totalTokens)
