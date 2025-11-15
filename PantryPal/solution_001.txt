@@ -115,9 +115,9 @@ namespace PantryPal
             builder.Services.AddSingleton<IUserService, UserService>();
             builder.Services.AddSingleton<IRoleService, RoleService>();
             builder.Services.AddSingleton<IAuthService, AuthService>();
-
-            // NEW: households
             builder.Services.AddSingleton<IHouseholdService, HouseholdService>();
+            builder.Services.AddSingleton<IStoreSuggestionService, StoreSuggestionService>();
+
 
             return builder.Build();
         }
@@ -361,6 +361,9 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
 
 @* Households (moved to Settings UI; logic still used here) *@
 @inject PantryPal.Services.Abstractions.IHouseholdService HouseholdService
+
+@inject PantryPal.Services.Abstractions.IStoreSuggestionService StoreSuggestionService
+
 
 @code {
     // ===== Connection test (Settings section)
@@ -2034,33 +2037,47 @@ C:\Users\chris\source\repos\PantryPal\PantryPal\Components\Pages\Home.razor
             </div>
         </div>
 
-        <div class="space-y-3 mb-8" aria-label="Nearby stores">
-            <div class="surface p-4 rounded-xl shadow-sm">
-                <div class="flex justify-between items-center">
-                    <div class="flex items-center gap-3">
-                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
-                        <div>
-                            <h3 class="font-medium">HEB - Portland</h3>
-                            <p class="text-sm text-gray-500">Suggested for Milk, Apples</p>
-                        </div>
-                    </div>
-                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
-                </div>
-            </div>
-
-            <div class="surface p-4 rounded-xl shadow-sm">
-                <div class="flex justify-between items-center">
-                    <div class="flex items-center gap-3">
-                        <i class="bi bi-geo-alt-fill text-indigo-600"></i>
-                        <div>
-                            <h3 class="font-medium">Costco - Corpus Christi</h3>
-                            <p class="text-sm text-gray-500">Suggested for Yogurt</p>
-                        </div>
-                    </div>
-                    <button class="secondary-btn" data-action="toast" data-text="Opening store (mock)">Open</button>
-                </div>
-            </div>
+        <div class="smart-store mt-6">
+            <button class="primary-btn" @onclick="LoadStoreSuggestions">Smart Store Suggestions</button>
         </div>
+
+        <div class="space-y-3 mb-8" aria-label="Nearby stores">
+            @if (storeSuggestions.Any())
+            {
+                @foreach (var product in storeSuggestions)
+                {
+                    <div class="surface p-4 rounded-xl shadow-sm">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-3">
+                                <i class="bi bi-geo-alt-fill text-indigo-600"></i>
+                                <div>
+                                    <h3 class="font-medium">@product.Store</h3>
+                                    <p class="text-sm text-gray-500">Suggested for @product.Name</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <span class="text-sm font-semibold">@product.Price.ToString("C")</span>
+                                <a href="@product.Url" target="_blank" class="secondary-btn">View</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="text-gray-500">No store suggestions yet. Click below to load.</p>
+            }
+        </div>
+
+        @code {
+            private List<StoreProduct> storeSuggestions = new();
+
+            private async Task LoadStoreSuggestions()
+            {
+                storeSuggestions = await StoreSuggestionService.GetSuggestionsForPantryNeedsAsync(pantryItems);
+                NotificationService.Info("Smart store suggestions loaded.");
+            }
+        }
 
         <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Shopping category filters">
             @foreach (var cat in DistinctShopCategories)

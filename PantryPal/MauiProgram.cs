@@ -39,9 +39,9 @@ namespace PantryPal
             builder.Services.AddSingleton<IUserService, UserService>();
             builder.Services.AddSingleton<IRoleService, RoleService>();
             builder.Services.AddSingleton<IAuthService, AuthService>();
-
-            // NEW: households
             builder.Services.AddSingleton<IHouseholdService, HouseholdService>();
+            builder.Services.AddSingleton<IStoreSuggestionService, StoreSuggestionService>();
+
 
             return builder.Build();
         }
