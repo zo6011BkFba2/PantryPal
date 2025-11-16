@@ -2,7 +2,7 @@ README - PantryPal Project
 ==========================
 
 Project: PantryPal (.NET MAUI Blazor Hybrid)
-Package: COSC3370_CodeCarts_PantryPal_Source_Code_V1-1.zip
+Package: COSC3370_CodeCarts_PantryPal_Source_Code.zip
 
 ------------------------------------------------------------
 PREREQUISITES
@@ -16,15 +16,16 @@ PREREQUISITES
    - Windows 10 SDK (10.0.19041.0 or later)
    - Android SDK 24+ and Android Emulator (for Pixel 7 testing)
    - XAML Hot Reload (optional, for faster UI iteration)
+   - SQLite
 
 ------------------------------------------------------------
 UNPACKING THE PROJECT
 ------------------------------------------------------------
 1. Download and extract the file:
-   COSC3370_CodeCarts_PantryPal_Source_Code_V1.zip
+   COSC3370_CodeCarts_PantryPal_Source_Code.zip
 
 2. After extraction, navigate to:
-   COSC3370_CodeCarts_PantryPal_Source_Code_V1\PantryPal\PantryPal.sln
+   COSC3370_CodeCarts_PantryPal_Source_Code\PantryPal\PantryPal.sln
 
 ------------------------------------------------------------
 RUNNING ON WINDOWS MACHINE
